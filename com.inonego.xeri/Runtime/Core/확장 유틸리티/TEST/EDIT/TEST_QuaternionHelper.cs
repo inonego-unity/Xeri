@@ -1,9 +1,9 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_QuaternionHelper.cs
-수정일 : 2026-11-22
+수정일 : 2026-12-04
 
 # 설명
-QuaternionHelper.TryNormalize의 정규화 결과와 거절 조건을 검증한다.
+QuaternionHelper.TryNormalize의 정규화 결과와 거절 조건, 회전 벡터 변환을 검증한다.
 Unity Test Runner (Edit Mode) 에서 실행한다.
 ========================================================================= BLOCK_HEADER_END */
 
@@ -21,7 +21,7 @@ namespace inonego.Xeri.TEST.Utility._QuaternionHelper
 
     // ============================================================
     /// <summary>
-    /// QuaternionHelper 정규화 테스트.
+    /// QuaternionHelper 정규화와 회전 벡터 변환 테스트.
     /// </summary>
     // ============================================================
     public class TEST_QuaternionHelper
@@ -77,6 +77,56 @@ namespace inonego.Xeri.TEST.Utility._QuaternionHelper
 
             Assert.That(new Quaternion(0f, float.PositiveInfinity, 0f, 1f).TryNormalize(out var infinity), Is.False);
             Assert.That(infinity, Is.EqualTo(Quaternion.identity));
+        }
+
+        private static void AssertVector(Vector3 expected, Vector3 actual, float tolerance)
+        {
+            Assert.That((actual - expected).magnitude, Is.LessThanOrEqualTo(tolerance), $"expected {expected:R} but was {actual:R}");
+        }
+
+        // ----------------------------------------------------------------------
+        /// <summary>
+        /// <br/> 회전 벡터는 같은 축·각도의 Unity 회전이 되고 되돌리면 원래 값이다.
+        /// <br/> 아주 작은 회전도 사라지지 않는다.
+        /// </summary>
+        // ----------------------------------------------------------------------
+        [Test]
+        public void TEST_QuaternionHelper_회전벡터_왕복()
+        {
+            var axis = new Vector3(1f, 2f, 3f).normalized;
+            var rotation = QuaternionHelper.FromRotationVector(axis * 2f);
+
+            AssertUnit(Quaternion.AngleAxis(2f * Mathf.Rad2Deg, axis), rotation);
+            AssertVector(axis * 2f, rotation.ToRotationVector(), 1e-5f);
+
+            var small = axis * 1e-5f;
+            AssertVector(small, QuaternionHelper.FromRotationVector(small).ToRotationVector(), 1e-10f);
+
+            var tiny = axis * 1e-12f;
+            AssertVector(tiny, QuaternionHelper.FromRotationVector(tiny).ToRotationVector(), 1e-18f);
+
+            Assert.That(Quaternion.identity.ToRotationVector(), Is.EqualTo(Vector3.zero));
+        }
+
+        // ----------------------------------------------------------------------
+        /// <summary>
+        /// <br/> 180도를 넘는 회전과 부호가 반대인 값은 짧은 쪽 회전 벡터가 된다.
+        /// <br/> 한 바퀴는 w가 -1인 값이며 되돌리면 영벡터다.
+        /// </summary>
+        // ----------------------------------------------------------------------
+        [Test]
+        public void TEST_QuaternionHelper_회전벡터_짧은쪽()
+        {
+            var over = QuaternionHelper.FromRotationVector(Vector3.up * (1.5f * Mathf.PI));
+            var negated = new Quaternion(-over.x, -over.y, -over.z, -over.w);
+
+            AssertVector(Vector3.up * (-0.5f * Mathf.PI), over.ToRotationVector(), 1e-5f);
+            AssertVector(over.ToRotationVector(), negated.ToRotationVector(), 0f);
+
+            var full = QuaternionHelper.FromRotationVector(Vector3.up * (2f * Mathf.PI));
+
+            Assert.That(full.w, Is.EqualTo(-1f).Within(1e-6f));
+            AssertVector(Vector3.zero, full.ToRotationVector(), 1e-5f);
         }
     }
 }
