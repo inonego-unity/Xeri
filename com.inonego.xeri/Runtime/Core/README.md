@@ -13,7 +13,7 @@ Core는 일회성 수명 소유권, 공통 값/인터페이스, 조건·필터 �
 ## 언제 사용하는가
 
 - 외부 자원이나 등록의 일회 종료 책임을 전달하려면 `Lease`
-- 여러 named instance와 임시 Current Context가 필요하면 `Singleton`/`InstanceRegistry`
+- 여러 named instance가 필요하면 `Singleton`/`InstanceRegistry`
 - Xeri의 제네릭 수치·범위 시스템을 확장하려면 Primitive
 
 프로젝트 도메인 규칙 자체를 Core로 끌어올리지는 않습니다.

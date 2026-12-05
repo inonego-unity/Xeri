@@ -1,19 +1,23 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_InstanceRegistry.cs
-수정일 : 2026-12-06
+수정일 : 2026-12-09
 
 # 설명
 InstanceRegistry<T> 핵심 슬롯 로직 테스트.
 
 # 테스트 구성
- E: 기본 기능 (Register/TryRegister/Current/TryCurrent/Named/Unregister/Clear)
- S: 슬롯 컨텍스트 (Scope/OpenScope/CloseScope, 중첩/혼용)
- X: 예외 처리 (null 키/미등록 슬롯/CloseScope 초과)
+ E: 기본 기능 (등록/조회/해제/동시 접근)
+ U: 파괴된 Unity 객체 처리
+ X: 예외 처리 (null 슬롯·인스턴스/미등록 슬롯)
 ========================================================================= BLOCK_HEADER_END */
 
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+
+using UnityEngine;
 
 using NUnit;
 using NUnit.Framework;
@@ -98,7 +102,7 @@ namespace inonego.Xeri.TEST.Core._Singleton
     #region E-2: TryCurrent
 
         [Test]
-        public void TEST_InstanceRegistry_TryCurrent_등록전후_미등록컨텍스트()
+        public void TEST_InstanceRegistry_TryCurrent_등록전후()
         {
             Assert.IsFalse(registry.TryCurrent(out var none), "등록 전에는 false이어야 합니다");
             Assert.IsNull(none);
@@ -108,19 +112,14 @@ namespace inonego.Xeri.TEST.Core._Singleton
 
             Assert.IsTrue(registry.TryCurrent(out var current));
             Assert.AreSame(main, current);
-
-            using (registry.Scope("UNKNOWN"))
-            {
-                Assert.IsFalse(registry.TryCurrent(out _), "미등록 슬롯 컨텍스트에서도 예외 없이 false이어야 합니다");
-            }
         }
 
     #endregion
 
-    #region E-3-1: Named 인덱서 — Register/Scope/Unregister 통합 흐름
+    #region E-3-1: Named 인덱서 — Register/Unregister 통합 흐름
 
         [Test]
-        public void TEST_InstanceRegistry_Register_Named_Scope_Unregister_통합()
+        public void TEST_InstanceRegistry_Register_Named_Unregister_통합()
         {
             var main = new Dummy("Main");
             var test = new Dummy("Test");
@@ -133,14 +132,6 @@ namespace inonego.Xeri.TEST.Core._Singleton
 
             // Named — 이름으로 직접 접근
             Assert.AreEqual(test, registry.Named["TEST"]);
-
-            // Scope — 전환 및 복원
-            using (registry.Scope("TEST"))
-            {
-                Assert.AreEqual(test, registry.Current, "Scope 내에서는 test가 Current이어야 합니다");
-            }
-
-            Assert.AreEqual(main, registry.Current, "Scope 종료 후 main으로 복원되어야 합니다");
 
             // Unregister — 해제 후 Named 접근 시 예외
             registry.Unregister("TEST");
@@ -220,143 +211,84 @@ namespace inonego.Xeri.TEST.Core._Singleton
 
             Assert.Throws<InvalidOperationException>(() => { var _ = registry.Current; });
 
-            using (registry.Scope("SLOT"))
-            {
-                Assert.Throws<InvalidOperationException>(() => { var _ = registry.Current; });
-            }
+            Assert.IsFalse(registry.Named.Has("SLOT"));
         }
 
     #endregion
 
-    #region S-1-1: Scope 중첩
+    #region E-8: 병렬 슬롯 등록과 해제
 
+        // ----------------------------------------------------------------------
+        /// <summary>
+        /// 서로 다른 슬롯의 병렬 등록·조회·해제를 하나의 저장소에서 안전하게 수행한다.
+        /// </summary>
+        // ----------------------------------------------------------------------
         [Test]
-        public void TEST_InstanceRegistry_Scope_중첩_LIFO_복원()
+        public void TEST_InstanceRegistry_병렬등록조회해제_저장소일관성()
         {
-            var main  = new Dummy("Main");
-            var slotA = new Dummy("A");
-            var slotB = new Dummy("B");
+            var target = new InstanceRegistry<Dummy>();
 
-            registry.Register(main);
-            registry.Register("A", slotA);
-            registry.Register("B", slotB);
-
-            using (registry.Scope("A"))
-            {
-                Assert.AreEqual(slotA, registry.Current);
-
-                using (registry.Scope("B"))
+            Parallel.For
+            (
+                0,
+                8,
+                worker =>
                 {
-                    Assert.AreEqual(slotB, registry.Current);
+                    for (var i = 0; i < 250; i++)
+                    {
+                        var key = worker + "_" + i;
+                        var dummy = new Dummy(key);
+
+                        target.Register(key, dummy);
+
+                        if (!target.Named.TryGet(key, out var registered) || !ReferenceEquals(dummy, registered))
+                        {
+                            throw new InvalidOperationException("병렬 등록 후 같은 슬롯을 조회하지 못했습니다.");
+                        }
+
+                        target.Unregister(key);
+
+                        if (target.Named.Has(key))
+                        {
+                            throw new InvalidOperationException("등록 해제된 슬롯이 남았습니다.");
+                        }
+                    }
                 }
+            );
 
-                Assert.AreEqual(slotA, registry.Current, "B 종료 후 A로 복원되어야 합니다");
-            }
-
-            Assert.AreEqual(main, registry.Current, "A 종료 후 기본 슬롯으로 복원되어야 합니다");
+            Assert.IsFalse(target.Named.Has("0_0"));
+            Assert.IsFalse(target.Named.Has("7_249"));
         }
 
     #endregion
 
-    #region S-1-2: 다중 Scope 선언
+    #region U: 파괴된 Unity 객체
 
+        // ------------------------------------------------------------
+        /// <summary>
+        /// 파괴된 객체는 없는 것으로 보되 조회가 저장소를 바꾸지 않는다.
+        /// </summary>
+        // ------------------------------------------------------------
         [Test]
-        public void TEST_InstanceRegistry_Scope_다중_using_LIFO_복원()
+        public void TEST_InstanceRegistry_파괴된객체_없음처리_저장소유지()
         {
-            var main  = new Dummy("Main");
-            var slotA = new Dummy("A");
-            var slotB = new Dummy("B");
+            var target    = new InstanceRegistry<ScriptableObject>();
+            var destroyed = ScriptableObject.CreateInstance<ScriptableObject>();
+            var next      = ScriptableObject.CreateInstance<ScriptableObject>();
 
-            registry.Register(main);
-            registry.Register("A", slotA);
-            registry.Register("B", slotB);
+            target.Register(destroyed);
+            UnityEngine.Object.DestroyImmediate(destroyed);
 
-            using (registry.Scope("A"))
-            using (registry.Scope("B"))
-            {
-                Assert.AreEqual(slotB, registry.Current);
-            }
+            Assert.IsFalse(target.TryCurrent(out var current));
+            Assert.IsTrue(ReferenceEquals(current, null));
+            Assert.IsFalse(target.Named.Has(InstanceRegistry<ScriptableObject>.DEFAULT_SLOT));
+            Assert.IsTrue(target.ContainsInstance(destroyed), "조회는 저장소를 바꾸지 않아야 합니다");
+            Assert.Throws<ArgumentException>(() => target.Register(destroyed));
 
-            Assert.AreEqual(main, registry.Current, "모든 Scope 종료 후 기본 슬롯으로 복원되어야 합니다");
-        }
+            Assert.IsTrue(target.TryRegister(next), "파괴된 객체가 있던 자리는 비어 있어야 합니다");
+            Assert.AreSame(next, target.Current);
 
-    #endregion
-
-    #region S-2-1: OpenScope / CloseScope 기본
-
-        [Test]
-        public void TEST_InstanceRegistry_OpenScope_CloseScope_기본()
-        {
-            var main = new Dummy("Main");
-            var test = new Dummy("Test");
-
-            registry.Register(main);
-            registry.Register("TEST", test);
-
-            registry.OpenScope("TEST");
-
-            Assert.AreEqual(test, registry.Current, "OpenScope 후 TEST가 Current이어야 합니다");
-
-            registry.CloseScope();
-
-            Assert.AreEqual(main, registry.Current, "CloseScope 후 main으로 복원되어야 합니다");
-        }
-
-    #endregion
-
-    #region S-2-2: OpenScope / CloseScope 중첩
-
-        [Test]
-        public void TEST_InstanceRegistry_OpenScope_CloseScope_중첩_LIFO()
-        {
-            var main  = new Dummy("Main");
-            var slotA = new Dummy("A");
-            var slotB = new Dummy("B");
-
-            registry.Register(main);
-            registry.Register("A", slotA);
-            registry.Register("B", slotB);
-
-            registry.OpenScope("A");
-            Assert.AreEqual(slotA, registry.Current);
-
-            registry.OpenScope("B");
-            Assert.AreEqual(slotB, registry.Current);
-
-            registry.CloseScope();
-            Assert.AreEqual(slotA, registry.Current, "B 닫기 후 A로 복원되어야 합니다");
-
-            registry.CloseScope();
-            Assert.AreEqual(main, registry.Current, "A 닫기 후 main으로 복원되어야 합니다");
-        }
-
-    #endregion
-
-    #region S-3: Scope() / OpenScope() 혼용
-
-        [Test]
-        public void TEST_InstanceRegistry_Scope_OpenScope_혼용_LIFO()
-        {
-            var main  = new Dummy("Main");
-            var slotA = new Dummy("A");
-            var slotB = new Dummy("B");
-
-            registry.Register(main);
-            registry.Register("A", slotA);
-            registry.Register("B", slotB);
-
-            registry.OpenScope("A");
-            Assert.AreEqual(slotA, registry.Current);
-
-            using (registry.Scope("B"))
-            {
-                Assert.AreEqual(slotB, registry.Current);
-            }
-
-            Assert.AreEqual(slotA, registry.Current, "Scope 종료 후 A로 복원되어야 합니다");
-
-            registry.CloseScope();
-            Assert.AreEqual(main, registry.Current, "CloseScope 후 main으로 복원되어야 합니다");
+            UnityEngine.Object.DestroyImmediate(next);
         }
 
     #endregion
@@ -371,8 +303,31 @@ namespace inonego.Xeri.TEST.Core._Singleton
             Assert.Throws<ArgumentNullException>(() => registry.Register(null, dummy));
             Assert.Throws<ArgumentNullException>(() => registry.TryRegister(null, dummy));
             Assert.Throws<ArgumentNullException>(() => registry.Unregister((string)null));
-            Assert.Throws<ArgumentNullException>(() => registry.Scope(null));
             Assert.Throws<ArgumentNullException>(() => { var _ = registry.Named[null]; });
+        }
+
+    #endregion
+
+    #region X-1-2: null 인스턴스 등록 예외
+
+        // ------------------------------------------------------------
+        /// <summary>
+        /// null 등록은 예외를 내고 기존 슬롯을 유지한다.
+        /// </summary>
+        // ------------------------------------------------------------
+        [Test]
+        public void TEST_InstanceRegistry_Register_TryRegister_null인스턴스_예외()
+        {
+            var main = new Dummy("Main");
+            registry.Register(main);
+
+            Assert.Throws<ArgumentNullException>(() => registry.Register((Dummy)null));
+            Assert.Throws<ArgumentNullException>(() => registry.Register("TEST", null));
+            Assert.Throws<ArgumentNullException>(() => registry.TryRegister((Dummy)null));
+            Assert.Throws<ArgumentNullException>(() => registry.TryRegister("TEST", null));
+
+            Assert.AreSame(main, registry.Current, "실패한 등록 시도는 기존 슬롯을 유지해야 합니다");
+            Assert.IsFalse(registry.Named.Has("TEST"), "실패한 등록 시도는 새 슬롯을 만들지 않아야 합니다");
         }
 
     #endregion
@@ -383,29 +338,6 @@ namespace inonego.Xeri.TEST.Core._Singleton
         public void TEST_InstanceRegistry_미등록_슬롯_Current_InvalidOperationException()
         {
             Assert.Throws<InvalidOperationException>(() => { var _ = registry.Current; });
-
-            using (registry.Scope("UNKNOWN"))
-            {
-                Assert.Throws<InvalidOperationException>(() => { var _ = registry.Current; });
-            }
-        }
-
-    #endregion
-
-    #region X-3: CloseScope 초과 호출 예외
-
-        [Test]
-        public void TEST_InstanceRegistry_CloseScope_초과_호출_InvalidOperationException()
-        {
-            Assert.Throws<InvalidOperationException>(() => registry.CloseScope());
-
-            var dummy = new Dummy("X");
-            registry.Register("X", dummy);
-
-            registry.OpenScope("X");
-            registry.CloseScope();
-
-            Assert.Throws<InvalidOperationException>(() => registry.CloseScope());
         }
 
     #endregion

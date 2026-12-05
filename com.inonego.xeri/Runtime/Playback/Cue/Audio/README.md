@@ -59,7 +59,7 @@ BootstrapperSettings.Modules
 └── UIBootstrapperModuleAsset
 ```
 
-Bootstrapper가 생성한 Audio Host는 자신의 Singleton 슬롯에 실제 등록됐는지 검사하며, 슬롯 충돌 시 모듈 초기화를 실패로 반환한다. ApplicationScope의 종료 시에는 Singleton 등록을 먼저 해제하고 Unity 객체 파괴를 예약한다. Unity `Destroy()` 자체는 지연 실행되므로 실제 오브젝트 파괴와 서비스 슬롯 해제의 완료 시점을 구분한다. Audio Host를 수동으로 구성하는 경우에는 동일 슬롯에 중복 Host를 생성하지 않아야 한다.
+Bootstrapper가 생성한 Audio Host는 자신의 Singleton 슬롯에 실제 등록됐는지 검사하며, 슬롯 충돌 시 모듈 초기화를 실패로 반환한다. ApplicationScope의 종료 시에는 Singleton 등록을 먼저 해제하고 Unity 객체 파괴를 예약한다. Unity `Destroy()` 자체는 지연 실행되므로 실제 오브젝트 파괴와 서비스 슬롯 해제의 완료 시점을 구분한다. 중복 `AudioManager`는 자신이 등록되지 않았다면 컴포넌트만 정리하며, Host 전체는 Bootstrapper/ApplicationScope가 정리한다. Audio Host를 수동으로 구성하는 경우에는 동일 슬롯에 중복 Host를 생성하지 않고, 등록 실패 후 남은 Host의 정리도 생성·소유자가 책임져야 한다.
 
 ## Audio Cue 만들기
 

@@ -96,7 +96,7 @@ if (!GameService.TryRegister(service))
 }
 ```
 
-이 코드는 게임별 모듈 구성 예시이며 Xeri의 Singleton 구현을 변경하지 않습니다. `Singleton<T>.Scope()`는 **조회 슬롯 선택**이고 `ApplicationScope`는 **소유권 수명**이므로 서로 다른 개념입니다.
+이 코드는 게임별 모듈 구성 예시이며 Xeri의 Singleton 구현을 변경하지 않습니다. `Singleton<T>`의 슬롯은 **조회 대상**이고 `ApplicationScope`는 **소유권 수명**이므로 서로 다른 개념입니다.
 
 ## Bootstrapper 실행
 
@@ -149,7 +149,7 @@ public sealed class ExampleSceneEntry : MonoBehaviour
 
 ## 제한 및 책임 경계
 
-- `Singleton<T>.Clear()`는 Dispose하지 않습니다. Singleton의 슬롯 선택은 ApplicationScope의 **자원 소유권**과 별개입니다.
+- `Singleton<T>.Clear()`는 Dispose하지 않습니다. Singleton의 슬롯 등록은 ApplicationScope의 **자원 소유권**과 별개입니다.
 - Unity의 `Application.quitting` 및 Editor Play 종료 신호는 비동기 종료를 **요청**할 수 있지만, 프로세스 강제 종료와 Editor Play 종료가 정리를 기다리지는 않습니다.
 - Unity 오브젝트를 소유한 `ApplicationRuntime.StopAsync()` 및 `ApplicationScope.CloseAsync()`는 **Unity 메인 스레드**에서 호출해야 합니다. Core의 중복 종료 동기화는 메인 스레드 Dispatcher를 제공한다는 뜻이 아닙니다.
 - 씬 트랜잭션, 게임별 UI/세션, 저장 및 일시정지 정책은 포함하지 않습니다.

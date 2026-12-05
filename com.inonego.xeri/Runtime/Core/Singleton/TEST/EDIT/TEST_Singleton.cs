@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_Singleton.cs
-수정일 : 2026-12-06
+수정일 : 2026-12-09
 
 # 설명
 Singleton<T> 정적 API 래퍼 스모크 테스트.
@@ -8,11 +8,11 @@ Singleton<T> 정적 API 래퍼 스모크 테스트.
 본 파일은 정적 래퍼가 동일 레지스트리에 올바르게 위임되는지만 확인한다.
 
 # 테스트 구성
- E: 정적 API 위임 (Register/TryRegister/Current/TryCurrent/Named/Scope/Clear)
+ E: 정적 API 위임 (Register/TryRegister/Current/TryCurrent/Named/Clear/null 등록)
 
 # 특이사항
 Singleton<T> 의 static 레지스트리는 T 별로 영속 상태이다.
-테스트 간 격리를 위해 [SetUp] 에서 Clear() 를 호출한다.
+테스트 간 격리를 위해 [SetUp] 과 [TearDown] 에서 Clear() 를 호출한다.
 ========================================================================= BLOCK_HEADER_END */
 
 using NUnit;
@@ -57,6 +57,17 @@ namespace inonego.Xeri.TEST.Core._Singleton
             Singleton<SingletonDummy>.Clear();
         }
 
+        // ------------------------------------------------------------
+        /// <summary>
+        /// 각 테스트 후 정적 레지스트리를 정리한다.
+        /// </summary>
+        // ------------------------------------------------------------
+        [TearDown]
+        public void TearDown()
+        {
+            Singleton<SingletonDummy>.Clear();
+        }
+
     #endregion
 
     #region E-1: 정적 API 위임 스모크
@@ -81,13 +92,6 @@ namespace inonego.Xeri.TEST.Core._Singleton
 
             Assert.AreSame(sub, Singleton<SingletonDummy>.Named["SUB"]);
             Assert.IsTrue(Singleton<SingletonDummy>.Named.Has("SUB"));
-
-            using (Singleton<SingletonDummy>.Scope("SUB"))
-            {
-                Assert.AreSame(sub, Singleton<SingletonDummy>.Current);
-            }
-
-            Assert.AreSame(main, Singleton<SingletonDummy>.Current);
         }
 
     #endregion
@@ -104,6 +108,27 @@ namespace inonego.Xeri.TEST.Core._Singleton
 
             Assert.IsFalse(Singleton<SingletonDummy>.TryCurrent(out _));
             Assert.IsFalse(Singleton<SingletonDummy>.Named.Has("SLOT"));
+        }
+
+    #endregion
+
+    #region E-3: null 등록 예외
+
+        // ------------------------------------------------------------
+        /// <summary>
+        /// 정적 등록 API가 null을 거부하는지 검증한다.
+        /// </summary>
+        // ------------------------------------------------------------
+        [Test]
+        public void TEST_Singleton_정적_등록_null_예외()
+        {
+            var main = new SingletonDummy("Main");
+            Singleton<SingletonDummy>.Register(main);
+
+            Assert.Throws<System.ArgumentNullException>(() => Singleton<SingletonDummy>.Register(null));
+            Assert.Throws<System.ArgumentNullException>(() => Singleton<SingletonDummy>.TryRegister(null));
+
+            Assert.AreSame(main, Singleton<SingletonDummy>.Current);
         }
 
     #endregion
