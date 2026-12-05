@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_InstanceRegistry.cs
-수정일 : 2026-08-03
+수정일 : 2026-12-06
 
 # 설명
 InstanceRegistry<T> 핵심 슬롯 로직 테스트.
@@ -36,17 +36,17 @@ namespace inonego.Xeri.TEST.Core._Singleton
         /// 테스트용 더미 클래스.
         /// </summary>
         // ============================================================
-        private class Item
+        private class Dummy
         {
             public string Name;
-            public Item(string name) { Name = name; }
+            public Dummy(string name) { Name = name; }
         }
 
     #endregion
 
     #region 픽스처
 
-        private InstanceRegistry<Item> registry;
+        private InstanceRegistry<Dummy> registry;
 
         // ------------------------------------------------------------
         /// <summary>
@@ -56,7 +56,7 @@ namespace inonego.Xeri.TEST.Core._Singleton
         [SetUp]
         public void SetUp()
         {
-            registry = new InstanceRegistry<Item>();
+            registry = new InstanceRegistry<Dummy>();
         }
 
     #endregion
@@ -66,11 +66,11 @@ namespace inonego.Xeri.TEST.Core._Singleton
         [Test]
         public void TEST_InstanceRegistry_Register_DEFAULT_SLOT_Current_접근()
         {
-            var item = new Item("Main");
+            var dummy = new Dummy("Main");
 
-            registry.Register(item);
+            registry.Register(dummy);
 
-            Assert.AreEqual(item, registry.Current);
+            Assert.AreEqual(dummy, registry.Current);
         }
 
     #endregion
@@ -80,8 +80,8 @@ namespace inonego.Xeri.TEST.Core._Singleton
         [Test]
         public void TEST_InstanceRegistry_TryRegister_기존소유자유지와동일인스턴스허용()
         {
-            var owner = new Item("Owner");
-            var contender = new Item("Contender");
+            var owner = new Dummy("Owner");
+            var contender = new Dummy("Contender");
 
             Assert.IsTrue(registry.TryRegister(owner));
             Assert.IsTrue(registry.TryRegister(owner), "같은 인스턴스의 재등록은 성공해야 합니다");
@@ -103,7 +103,7 @@ namespace inonego.Xeri.TEST.Core._Singleton
             Assert.IsFalse(registry.TryCurrent(out var none), "등록 전에는 false이어야 합니다");
             Assert.IsNull(none);
 
-            var main = new Item("Main");
+            var main = new Dummy("Main");
             registry.Register(main);
 
             Assert.IsTrue(registry.TryCurrent(out var current));
@@ -122,8 +122,8 @@ namespace inonego.Xeri.TEST.Core._Singleton
         [Test]
         public void TEST_InstanceRegistry_Register_Named_Scope_Unregister_통합()
         {
-            var main = new Item("Main");
-            var test = new Item("Test");
+            var main = new Dummy("Main");
+            var test = new Dummy("Test");
 
             // Register — 기본 슬롯과 명시적 슬롯
             registry.Register(main);
@@ -154,7 +154,7 @@ namespace inonego.Xeri.TEST.Core._Singleton
         [Test]
         public void TEST_InstanceRegistry_Named_TryGet_등록_미등록_null키()
         {
-            var test = new Item("Test");
+            var test = new Dummy("Test");
             registry.Register("TEST", test);
 
             Assert.IsTrue(registry.Named.TryGet("TEST", out var got));
@@ -173,7 +173,7 @@ namespace inonego.Xeri.TEST.Core._Singleton
         [Test]
         public void TEST_InstanceRegistry_Named_Contains_등록_미등록_Unregister후()
         {
-            var test = new Item("Test");
+            var test = new Dummy("Test");
 
             Assert.IsFalse(registry.Named.Has("TEST"));
 
@@ -193,13 +193,13 @@ namespace inonego.Xeri.TEST.Core._Singleton
         [Test]
         public void TEST_InstanceRegistry_Unregister_instance_모든_슬롯_해제()
         {
-            var item = new Item("Multi");
+            var dummy = new Dummy("Multi");
 
-            registry.Register(item);
-            registry.Register("A", item);
-            registry.Register("B", item);
+            registry.Register(dummy);
+            registry.Register("A", dummy);
+            registry.Register("B", dummy);
 
-            registry.Unregister(item);
+            registry.Unregister(dummy);
 
             Assert.Throws<InvalidOperationException>(() => { var _ = registry.Current; });
             Assert.Throws<KeyNotFoundException>(() => { var _ = registry.Named["A"]; });
@@ -213,8 +213,8 @@ namespace inonego.Xeri.TEST.Core._Singleton
         [Test]
         public void TEST_InstanceRegistry_Clear_모든_슬롯_제거()
         {
-            registry.Register(new Item("Main"));
-            registry.Register("SLOT", new Item("Slot"));
+            registry.Register(new Dummy("Main"));
+            registry.Register("SLOT", new Dummy("Slot"));
 
             registry.Clear();
 
@@ -233,9 +233,9 @@ namespace inonego.Xeri.TEST.Core._Singleton
         [Test]
         public void TEST_InstanceRegistry_Scope_중첩_LIFO_복원()
         {
-            var main  = new Item("Main");
-            var slotA = new Item("A");
-            var slotB = new Item("B");
+            var main  = new Dummy("Main");
+            var slotA = new Dummy("A");
+            var slotB = new Dummy("B");
 
             registry.Register(main);
             registry.Register("A", slotA);
@@ -263,9 +263,9 @@ namespace inonego.Xeri.TEST.Core._Singleton
         [Test]
         public void TEST_InstanceRegistry_Scope_다중_using_LIFO_복원()
         {
-            var main  = new Item("Main");
-            var slotA = new Item("A");
-            var slotB = new Item("B");
+            var main  = new Dummy("Main");
+            var slotA = new Dummy("A");
+            var slotB = new Dummy("B");
 
             registry.Register(main);
             registry.Register("A", slotA);
@@ -287,8 +287,8 @@ namespace inonego.Xeri.TEST.Core._Singleton
         [Test]
         public void TEST_InstanceRegistry_OpenScope_CloseScope_기본()
         {
-            var main = new Item("Main");
-            var test = new Item("Test");
+            var main = new Dummy("Main");
+            var test = new Dummy("Test");
 
             registry.Register(main);
             registry.Register("TEST", test);
@@ -309,9 +309,9 @@ namespace inonego.Xeri.TEST.Core._Singleton
         [Test]
         public void TEST_InstanceRegistry_OpenScope_CloseScope_중첩_LIFO()
         {
-            var main  = new Item("Main");
-            var slotA = new Item("A");
-            var slotB = new Item("B");
+            var main  = new Dummy("Main");
+            var slotA = new Dummy("A");
+            var slotB = new Dummy("B");
 
             registry.Register(main);
             registry.Register("A", slotA);
@@ -337,9 +337,9 @@ namespace inonego.Xeri.TEST.Core._Singleton
         [Test]
         public void TEST_InstanceRegistry_Scope_OpenScope_혼용_LIFO()
         {
-            var main  = new Item("Main");
-            var slotA = new Item("A");
-            var slotB = new Item("B");
+            var main  = new Dummy("Main");
+            var slotA = new Dummy("A");
+            var slotB = new Dummy("B");
 
             registry.Register(main);
             registry.Register("A", slotA);
@@ -366,10 +366,10 @@ namespace inonego.Xeri.TEST.Core._Singleton
         [Test]
         public void TEST_InstanceRegistry_null_키_ArgumentNullException()
         {
-            var item = new Item("Main");
+            var dummy = new Dummy("Main");
 
-            Assert.Throws<ArgumentNullException>(() => registry.Register(null, item));
-            Assert.Throws<ArgumentNullException>(() => registry.TryRegister(null, item));
+            Assert.Throws<ArgumentNullException>(() => registry.Register(null, dummy));
+            Assert.Throws<ArgumentNullException>(() => registry.TryRegister(null, dummy));
             Assert.Throws<ArgumentNullException>(() => registry.Unregister((string)null));
             Assert.Throws<ArgumentNullException>(() => registry.Scope(null));
             Assert.Throws<ArgumentNullException>(() => { var _ = registry.Named[null]; });
@@ -399,8 +399,8 @@ namespace inonego.Xeri.TEST.Core._Singleton
         {
             Assert.Throws<InvalidOperationException>(() => registry.CloseScope());
 
-            var item = new Item("X");
-            registry.Register("X", item);
+            var dummy = new Dummy("X");
+            registry.Register("X", dummy);
 
             registry.OpenScope("X");
             registry.CloseScope();

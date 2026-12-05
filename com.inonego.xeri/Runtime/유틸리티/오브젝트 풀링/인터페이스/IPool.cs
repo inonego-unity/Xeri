@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : IPool.cs
-수정일 : 2026-07-30
+수정일 : 2026-12-06
 
 # 설명
 오브젝트 풀링을 위한 인터페이스.
@@ -65,14 +65,14 @@ namespace inonego.Xeri.Pool
         /// 풀에 오브젝트가 사용중인지 여부를 반환합니다.
         /// </summary>
         // ------------------------------------------------------------
-        public bool IsAcquired(T item);
+        public bool IsAcquired(T pooled);
 
         // ------------------------------------------------------------
         /// <summary>
         /// 풀에 오브젝트가 반환된 상태인지 여부를 반환합니다.
         /// </summary>
         // ------------------------------------------------------------
-        public bool IsReleased(T item);
+        public bool IsReleased(T pooled);
 
         // ------------------------------------------------------------
         /// <summary>
@@ -114,7 +114,7 @@ namespace inonego.Xeri.Pool
         /// <br/> 반환 책임을 직접 관리하는 호출자를 위한 관리 API입니다.
         /// </summary>
         // ------------------------------------------------------------
-        public void Release(T item, bool pushToReleased = true);
+        public void Release(T pooled, bool pushToReleased = true);
 
         // ------------------------------------------------------------
         /// <summary>
@@ -131,7 +131,7 @@ namespace inonego.Xeri.Pool
         /// <br/> 정상 반환 시 Released 소유권을 소비하고, 예외 시 소비하지 않아야 합니다.
         /// </summary>
         // ----------------------------------------------------------------------
-        public void PushToReleased(T item);
+        public void PushToReleased(T pooled);
 
         // ----------------------------------------------------------------------
         /// <summary>
@@ -157,7 +157,7 @@ namespace inonego.Xeri.Pool
         /// <br/> 풀 사이의 소유권을 직접 관리하는 호출자를 위한 관리 API입니다.
         /// </summary>
         // ------------------------------------------------------------
-        public void MoveAcquiredOneTo(IPool<T> other, T item);
+        public void MoveAcquiredOneTo(IPool<T> other, T pooled);
 
         // ----------------------------------------------------------------------
         /// <summary>
@@ -175,7 +175,7 @@ namespace inonego.Xeri.Pool
         /// <br/> 정상 반환 시 소유권을 소비하고, 예외 시 소비하지 않아야 합니다.
         /// </summary>
         // ------------------------------------------------------------
-        protected internal void AcquireInternal(T item);
+        protected internal void AcquireInternal(T pooled);
 
     #endregion
 

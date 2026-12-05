@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TableGridRowListSource.cs
-수정일 : 2026-11-22
+수정일 : 2026-12-06
 
 # 설명
 이미 구성한 TableGridRow 스냅샷을 동기 행 source로 제공한다.
@@ -129,7 +129,7 @@ namespace inonego.Xeri.UI.TableGrid
                     continue;
                 }
 
-                if (!row.IsData || !TableGridSearch.Matches(row.Item, text, columns))
+                if (!row.IsData || !TableGridSearch.Matches(row.Record, text, columns))
                 {
                     continue;
                 }

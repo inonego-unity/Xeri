@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TableGridModel.cs
-수정일 : 2026-11-22
+수정일 : 2026-12-06
 
 # 설명
 표 상태의 단일 원천. 열 상태, 소스 행, 선택, 쿼리 표시 상태를 함께 보관한다.
@@ -429,7 +429,7 @@ namespace inonego.Xeri.UI.TableGrid
         public bool TryGetCellValue(string rowID, string columnID, out object value)
         {
             value = null;
-            return TryGetCell(rowID, columnID, out var column, out var row) && column.TryGetValue(row.Item, out value);
+            return TryGetCell(rowID, columnID, out var column, out var row) && column.TryGetValue(row.Record, out value);
         }
 
         // ------------------------------------------------------------

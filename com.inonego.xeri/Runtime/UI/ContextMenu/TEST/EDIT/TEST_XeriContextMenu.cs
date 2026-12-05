@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_XeriContextMenu.cs
-수정일 : 2026-11-23
+수정일 : 2026-12-06
 
 # 설명
 컨텍스트 메뉴 항목 경로를 하위 메뉴 트리로 풀어내는 규칙 테스트.
@@ -39,9 +39,9 @@ namespace inonego.Xeri.TEST.UI._ContextMenu
         /// 경로만 가진 명령 항목을 만든다.
         /// </summary>
         // ------------------------------------------------------------
-        private static XeriContextMenuItem Command(string path)
+        private static XeriContextMenuNode Command(string path)
         {
-            return XeriContextMenuItem.Command(path, () => { });
+            return XeriContextMenuNode.Command(path, () => { });
         }
 
         // ------------------------------------------------------------
@@ -49,9 +49,9 @@ namespace inonego.Xeri.TEST.UI._ContextMenu
         /// 이미 나뉜 경로 조각만 가진 명령 항목을 만든다.
         /// </summary>
         // ------------------------------------------------------------
-        private static XeriContextMenuItem Command(string[] path)
+        private static XeriContextMenuNode Command(string[] path)
         {
-            return XeriContextMenuItem.Command(path, () => { });
+            return XeriContextMenuNode.Command(path, () => { });
         }
 
         // ------------------------------------------------------------
@@ -59,23 +59,23 @@ namespace inonego.Xeri.TEST.UI._ContextMenu
         /// 풀어낸 항목 트리를 비교하기 쉬운 문자열로 바꾼다.
         /// </summary>
         // ------------------------------------------------------------
-        private static string Describe(IReadOnlyList<XeriContextMenuItem> items)
+        private static string Describe(IReadOnlyList<XeriContextMenuNode> nodes)
         {
-            var parts = new List<string>(items.Count);
-            foreach (var item in items)
+            var parts = new List<string>(nodes.Count);
+            foreach (var node in nodes)
             {
-                switch (item.Kind)
+                switch (node.Kind)
                 {
-                    case XeriContextMenuItem.ItemKind.Separator:
+                    case XeriContextMenuNode.NodeKind.Separator:
                         parts.Add("-");
                         break;
 
-                    case XeriContextMenuItem.ItemKind.Submenu:
-                        parts.Add($"{item.Text}[{Describe(item.Children)}]");
+                    case XeriContextMenuNode.NodeKind.Submenu:
+                        parts.Add($"{node.Text}[{Describe(node.Children)}]");
                         break;
 
                     default:
-                        parts.Add(item.Text);
+                        parts.Add(node.Text);
                         break;
                 }
             }
@@ -95,7 +95,7 @@ namespace inonego.Xeri.TEST.UI._ContextMenu
         [Test]
         public void TEST_XeriContextMenu_경로는_하위메뉴로_처음나온위치에_놓인다()
         {
-            var items = new[]
+            var nodes = new[]
             {
                 Command("A"),
                 Command("키/추가"),
@@ -103,7 +103,7 @@ namespace inonego.Xeri.TEST.UI._ContextMenu
                 Command("키/제거"),
             };
 
-            var tree = XeriContextMenuItem.Resolve(items);
+            var tree = XeriContextMenuNode.Resolve(nodes);
 
             Assert.AreEqual("A,키[추가,제거],B", Describe(tree));
         }
@@ -116,13 +116,13 @@ namespace inonego.Xeri.TEST.UI._ContextMenu
         [Test]
         public void TEST_XeriContextMenu_여러단계경로는_중첩된_하위메뉴를_만든다()
         {
-            var items = new[]
+            var nodes = new[]
             {
                 Command("가/나/다"),
                 Command("가/라"),
             };
 
-            var tree = XeriContextMenuItem.Resolve(items);
+            var tree = XeriContextMenuNode.Resolve(nodes);
 
             Assert.AreEqual("가[나[다],라]", Describe(tree));
         }
@@ -135,14 +135,14 @@ namespace inonego.Xeri.TEST.UI._ContextMenu
         [Test]
         public void TEST_XeriContextMenu_같은목록을_다시풀어도_결과가같다()
         {
-            var items = new[]
+            var nodes = new[]
             {
                 Command("가/나"),
                 Command("다"),
             };
 
-            var first = Describe(XeriContextMenuItem.Resolve(items));
-            var second = Describe(XeriContextMenuItem.Resolve(items));
+            var first = Describe(XeriContextMenuNode.Resolve(nodes));
+            var second = Describe(XeriContextMenuNode.Resolve(nodes));
 
             Assert.AreEqual("가[나],다", first);
             Assert.AreEqual(first, second);
@@ -156,7 +156,7 @@ namespace inonego.Xeri.TEST.UI._ContextMenu
         [Test]
         public void TEST_XeriContextMenu_조각경로의_이름은_슬래시가_있어도_풀리지않는다()
         {
-            var items = new[]
+            var nodes = new[]
             {
                 Command(new[] { "N/A" }),
                 Command(new[] { "A" }),
@@ -165,7 +165,7 @@ namespace inonego.Xeri.TEST.UI._ContextMenu
                 Command(new[] { "" }),
             };
 
-            var tree = XeriContextMenuItem.Resolve(items);
+            var tree = XeriContextMenuNode.Resolve(nodes);
 
             Assert.AreEqual("N/A,A,A/B,/,", Describe(tree));
         }
@@ -178,13 +178,13 @@ namespace inonego.Xeri.TEST.UI._ContextMenu
         [Test]
         public void TEST_XeriContextMenu_조각경로는_문자열경로와_같은_하위메뉴에_놓인다()
         {
-            var items = new[]
+            var nodes = new[]
             {
                 Command(new[] { "형식", "N/A" }),
                 Command("형식/문자"),
             };
 
-            var tree = XeriContextMenuItem.Resolve(items);
+            var tree = XeriContextMenuNode.Resolve(nodes);
 
             Assert.AreEqual("형식[N/A,문자]", Describe(tree));
         }
@@ -201,16 +201,16 @@ namespace inonego.Xeri.TEST.UI._ContextMenu
         [Test]
         public void TEST_XeriContextMenu_구분선은_지정한_단계의_순서위치에_놓인다()
         {
-            var items = new[]
+            var nodes = new[]
             {
                 Command("A"),
-                XeriContextMenuItem.Separator(),
+                XeriContextMenuNode.Separator(),
                 Command("키/추가"),
-                XeriContextMenuItem.Separator("키"),
+                XeriContextMenuNode.Separator("키"),
                 Command("키/제거"),
             };
 
-            var tree = XeriContextMenuItem.Resolve(items);
+            var tree = XeriContextMenuNode.Resolve(nodes);
 
             Assert.AreEqual("A,-,키[추가,-,제거]", Describe(tree));
         }
@@ -223,19 +223,19 @@ namespace inonego.Xeri.TEST.UI._ContextMenu
         [Test]
         public void TEST_XeriContextMenu_맨앞_맨뒤_연속구분선은_제거된다()
         {
-            var items = new[]
+            var nodes = new[]
             {
-                XeriContextMenuItem.Separator(),
+                XeriContextMenuNode.Separator(),
                 Command("A"),
-                XeriContextMenuItem.Separator(),
-                XeriContextMenuItem.Separator(),
+                XeriContextMenuNode.Separator(),
+                XeriContextMenuNode.Separator(),
                 Command("B"),
-                XeriContextMenuItem.Separator(),
+                XeriContextMenuNode.Separator(),
                 Command("키/추가"),
-                XeriContextMenuItem.Separator("키"),
+                XeriContextMenuNode.Separator("키"),
             };
 
-            var tree = XeriContextMenuItem.Resolve(items);
+            var tree = XeriContextMenuNode.Resolve(nodes);
 
             Assert.AreEqual("A,-,B,-,키[추가]", Describe(tree));
         }
@@ -256,7 +256,7 @@ namespace inonego.Xeri.TEST.UI._ContextMenu
         [TestCase("A//B")]
         public void TEST_XeriContextMenu_비어있는_경로조각은_예외(string path)
         {
-            Assert.Throws<ArgumentException>(() => XeriContextMenuItem.Command(path, () => { }));
+            Assert.Throws<ArgumentException>(() => XeriContextMenuNode.Command(path, () => { }));
         }
 
         // ------------------------------------------------------------
@@ -291,8 +291,8 @@ namespace inonego.Xeri.TEST.UI._ContextMenu
                 Command("키"),
             };
 
-            Assert.Throws<InvalidOperationException>(() => XeriContextMenuItem.Resolve(commandFirst));
-            Assert.Throws<InvalidOperationException>(() => XeriContextMenuItem.Resolve(submenuFirst));
+            Assert.Throws<InvalidOperationException>(() => XeriContextMenuNode.Resolve(commandFirst));
+            Assert.Throws<InvalidOperationException>(() => XeriContextMenuNode.Resolve(submenuFirst));
         }
 
     #endregion

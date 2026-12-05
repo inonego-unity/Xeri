@@ -1,19 +1,19 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TableGridColumn.cs
-수정일 : 2026-11-25
+수정일 : 2026-12-06
 
 # 설명
 TableGrid 열의 불변 표시·편집 사양과 형식 있는 값 경로를 정의한다.
-비제네릭 TableGridColumn은 요소·모델·이벤트가 다루는 면이고, TableGridColumn<TItem, TValue>가
-행 항목(TableGridRow.Item)에서 값을 꺼내 값 규칙·셀 뷰·편집기에 형식 그대로 넘긴다.
+비제네릭 TableGridColumn은 요소·모델·이벤트가 다루는 면이고, TableGridColumn<TRecord, TValue>가
+행 항목(TableGridRow.Record)에서 값을 꺼내 값 규칙·셀 뷰·편집기에 형식 그대로 넘긴다.
 폭 정책은 Xeri Core의 TableGridColumnLayout(고정·가변, 최소·최대 폭, 가중치)을 쓴다.
 
 # 특이사항, 제약사항
 열 ID는 공백이 아닌 안정적인 식별자여야 한다.
-값은 열 안에서 TItem·TValue로 다뤄 글자·비교·셀 연결에서 박싱하지 않는다. 박싱은 편집·클립보드 경계에만 남는다.
+값은 열 안에서 TRecord·TValue로 다뤄 글자·비교·셀 연결에서 박싱하지 않는다. 박싱은 편집·클립보드 경계에만 남는다.
 값 규칙·셀 뷰는 열 지정 → 등록소(TableGridCellRegistry) → 기본(Default<T> 값 규칙, 글자·선택형 칩 셀 뷰) 순으로 정한다.
 Inline 편집 열의 셀 뷰는 열 지정 → 등록소의 Inline 셀 뷰(기본 입력 셀 뷰 포함) 순으로 정하고, 없으면 기본 셀 뷰(읽기용)를 쓴다.
-항목이 TItem이 아니면(그룹 머리 등) 값이 없는 셀로 다룬다.
+항목이 TRecord가 아니면(그룹 머리 등) 값이 없는 셀로 다룬다.
 ========================================================================= BLOCK_HEADER_END */
 
 using System;
@@ -191,15 +191,15 @@ namespace inonego.Xeri.UI.TableGrid
         /// 행 항목의 셀 값을 값 규칙 글자로 나타낸다. 값이 없으면 빈 글자다.
         /// </summary>
         // ------------------------------------------------------------
-        public abstract string GetText(object item);
+        public abstract string GetText(object record);
 
     #endregion
 
     #region 값 경로 (내부)
 
-        internal abstract bool TryGetValue(object item, out object value);
+        internal abstract bool TryGetValue(object record, out object value);
 
-        internal abstract int CompareItems(object leftItem, object rightItem);
+        internal abstract int CompareRecords(object leftRecord, object rightRecord);
 
         internal abstract bool AcceptsValue(object value);
 
@@ -219,11 +219,11 @@ namespace inonego.Xeri.UI.TableGrid
 
         internal abstract VisualElement MakeCell();
 
-        internal abstract void BindCell(VisualElement element, object item, in TableGridCellContext context);
+        internal abstract void BindCell(VisualElement element, object record, in TableGridCellContext context);
 
         internal abstract void UnbindCell(VisualElement element);
 
-        internal abstract float? MeasureCell(object item, in TableGridCellContext context);
+        internal abstract float? MeasureCell(object record, in TableGridCellContext context);
 
     #endregion
 
@@ -231,10 +231,10 @@ namespace inonego.Xeri.UI.TableGrid
 
     // ============================================================
     /// <summary>
-    /// TItem 행 항목에서 TValue 값을 꺼내 보이고 고치는 열.
+    /// TRecord 행 항목에서 TValue 값을 꺼내 보이고 고치는 열.
     /// </summary>
     // ============================================================
-    public sealed class TableGridColumn<TItem, TValue> : TableGridColumn
+    public sealed class TableGridColumn<TRecord, TValue> : TableGridColumn
     {
 
     #region 필드
@@ -245,7 +245,7 @@ namespace inonego.Xeri.UI.TableGrid
 
         private readonly TableGridValueFormat<TValue> format;
         private readonly TableGridCellView<TValue> typedView;
-        private readonly TableGridItemCellView itemView;
+        private readonly TableGridRecordCellView recordView;
         private TableGridCellEditor textEditor;
 
     #endregion
@@ -262,7 +262,7 @@ namespace inonego.Xeri.UI.TableGrid
         // --------------------------------------------------------------------------------
         public TableGridColumn
         (
-            string id, string title, Func<TItem, TValue> value,
+            string id, string title, Func<TRecord, TValue> value,
             TableGridValueFormat<TValue> format = null,
             TableGridColumnLayout layout = null,
             TableGridAlignment alignment = TableGridAlignment.Left,
@@ -292,7 +292,7 @@ namespace inonego.Xeri.UI.TableGrid
             }
 
             typedView = this.view as TableGridCellView<TValue>;
-            itemView = this.view as TableGridItemCellView;
+            recordView = this.view as TableGridRecordCellView;
 
             var cellEditor = Edit.CellEditor;
             if (cellEditor != null && !cellEditor.ValueType.IsAssignableFrom(typeof(TValue)))
@@ -306,7 +306,7 @@ namespace inonego.Xeri.UI.TableGrid
         /// 행 항목에서 셀 값을 꺼내는 함수.
         /// </summary>
         // ------------------------------------------------------------
-        public Func<TItem, TValue> Value { get; }
+        public Func<TRecord, TValue> Value { get; }
 
         // ------------------------------------------------------------
         /// <summary>
@@ -340,14 +340,14 @@ namespace inonego.Xeri.UI.TableGrid
         /// 행 항목의 셀 값을 값 규칙 글자로 나타낸다. 값이 없으면 빈 글자다.
         /// </summary>
         // ------------------------------------------------------------
-        public override string GetText(object item)
+        public override string GetText(object record)
         {
-            return item is TItem typed ? format.ToText(Value(typed)) ?? string.Empty : string.Empty;
+            return record is TRecord typed ? format.ToText(Value(typed)) ?? string.Empty : string.Empty;
         }
 
-        internal override bool TryGetValue(object item, out object value)
+        internal override bool TryGetValue(object record, out object value)
         {
-            if (item is TItem typed)
+            if (record is TRecord typed)
             {
                 value = Value(typed);
                 return true;
@@ -357,13 +357,13 @@ namespace inonego.Xeri.UI.TableGrid
             return false;
         }
 
-        internal override int CompareItems(object leftItem, object rightItem)
+        internal override int CompareRecords(object leftRecord, object rightRecord)
         {
-            var hasLeft = leftItem is TItem;
-            var hasRight = rightItem is TItem;
+            var hasLeft = leftRecord is TRecord;
+            var hasRight = rightRecord is TRecord;
             if (hasLeft && hasRight)
             {
-                return format.Compare(Value((TItem)leftItem), Value((TItem)rightItem));
+                return format.Compare(Value((TRecord)leftRecord), Value((TRecord)rightRecord));
             }
 
             // 값이 없는 항목은 뒤에 둔다.
@@ -452,16 +452,16 @@ namespace inonego.Xeri.UI.TableGrid
                 : TableGridDefaultCellViews.MakeText();
         }
 
-        internal override void BindCell(VisualElement element, object item, in TableGridCellContext context)
+        internal override void BindCell(VisualElement element, object record, in TableGridCellContext context)
         {
-            if (itemView != null)
+            if (recordView != null)
             {
-                itemView.Bind(element, in context);
+                recordView.Bind(element, in context);
                 return;
             }
 
-            var hasValue = item is TItem;
-            var value = hasValue ? Value((TItem)item) : default;
+            var hasValue = record is TRecord;
+            var value = hasValue ? Value((TRecord)record) : default;
             if (typedView != null)
             {
                 typedView.Bind(element, value, in context);
@@ -490,14 +490,14 @@ namespace inonego.Xeri.UI.TableGrid
             TableGridDefaultCellViews.Unbind(element);
         }
 
-        internal override float? MeasureCell(object item, in TableGridCellContext context)
+        internal override float? MeasureCell(object record, in TableGridCellContext context)
         {
-            if (itemView != null)
+            if (recordView != null)
             {
-                return itemView.MeasureWidth(in context);
+                return recordView.MeasureWidth(in context);
             }
 
-            if (view == null || !(item is TItem typed))
+            if (view == null || !(record is TRecord typed))
             {
                 return null;
             }

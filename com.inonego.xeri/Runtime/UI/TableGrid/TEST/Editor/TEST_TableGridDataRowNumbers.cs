@@ -1,10 +1,10 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_TableGridDataRowNumbers.cs
-수정일 : 2026-11-22
+수정일 : 2026-12-06
 
 # 설명
 그룹 머리 행이 낀 결과를 실제 Editor 창에 띄워, 사용자에게 보이는 번호·개수가 데이터 행만 세는지 확인한다.
-페이지 바 범위·전체 개수, 상태 줄 범위·전체 행 수, 행 선택 칸의 행 번호(위에서 아래 순서), 행 추가 능력(CanAddRows)을 본다.
+상태 줄의 범위·전체 행 수(Paged 포함), 행 선택 칸의 행 번호(위에서 아래 순서), 행 추가 능력(CanAddRows)을 본다.
 
 # 특이사항, 제약사항
 첫 배치는 원인(보이는 높이)이 아니라 결과(글자·배치된 번호)가 나올 때까지 프레임 한도 안에서 기다린다.
@@ -56,7 +56,7 @@ namespace inonego.Xeri.TEST.UI._TableGrid
             // NONE
         }
 
-        private sealed class Item
+        private sealed class Record
         {
             // ------------------------------------------------------------
             /// <summary>
@@ -103,11 +103,11 @@ namespace inonego.Xeri.TEST.UI._TableGrid
 
         private static TableGridRow Data(string id)
         {
-            var item = new Item
+            var record = new Record
             {
                 ID = id,
             };
-            return new TableGridRow(id, item);
+            return new TableGridRow(id, record);
         }
 
         // 결과: [그룹1, row-a, row-b, 그룹2, row-c]
@@ -134,7 +134,7 @@ namespace inonego.Xeri.TEST.UI._TableGrid
 
             var columns = new TableGridColumn[]
             {
-                new TableGridColumn<Item, string>("id", "ID", item => item.ID, TableGridFormats.Text),
+                new TableGridColumn<Record, string>("id", "ID", record => record.ID, TableGridFormats.Text),
             };
             grid.SetColumns(columns);
             grid.SetSource(new TableGridRowListSource(rows));
@@ -163,9 +163,9 @@ namespace inonego.Xeri.TEST.UI._TableGrid
             }
         }
 
-        private static Func<bool> Shows(TableGridView grid, List<int> page, List<int> status)
+        private static Func<bool> Shows(TableGridView grid, List<int> expected)
         {
-            return () => NumbersEqual(PageNumbers(grid), page) && NumbersEqual(StatusNumbers(grid), status);
+            return () => NumbersEqual(StatusNumbers(grid), expected);
         }
 
         private static bool NumbersEqual(List<int> actual, List<int> expected)
@@ -186,20 +186,10 @@ namespace inonego.Xeri.TEST.UI._TableGrid
             return true;
         }
 
-        private static List<int> PageNumbers(TableGridView grid)
-        {
-            return ReadNumbers(grid, "count-label");
-        }
-
         private static List<int> StatusNumbers(TableGridView grid)
         {
-            return ReadNumbers(grid, "range-label");
-        }
-
-        private static List<int> ReadNumbers(TableGridView grid, string labelName)
-        {
-            var label = grid.Q<Label>(labelName);
-            Assert.IsNotNull(label, $"{labelName} 글자를 찾지 못했다");
+            var label = grid.Q<Label>("range-label");
+            Assert.IsNotNull(label, "range-label 글자를 찾지 못했다");
 
             var numbers = new List<int>();
             foreach (Match match in numberPattern.Matches(label.text))
@@ -279,21 +269,20 @@ namespace inonego.Xeri.TEST.UI._TableGrid
 
         // ----------------------------------------------------------------------
         /// <summary>
-        /// <br/> Paged 표의 페이지 바와 상태 줄은 페이지 구간 안의 데이터 행 번호와
+        /// <br/> Paged 표의 상태 줄은 페이지 구간 안의 데이터 행 번호와
         /// <br/> 전체 데이터 행 수를 보인다(페이지는 머리 행을 포함한 위치로 나눈다).
         /// <br/> 페이지 이동은 동기로 반영된다.
         /// </summary>
         // ----------------------------------------------------------------------
         [UnityTest]
-        public IEnumerator 페이지_바와_상태_줄은_데이터_행만_센다()
+        public IEnumerator Paged_상태_줄은_데이터_행만_센다()
         {
             var grid = CreateGrid(GroupedRows(), true);
             var first = new List<int>
             {
                 1, 1, 3,
             };
-            yield return Show(grid, Shows(grid, first, first));
-            CollectionAssert.AreEqual(first, PageNumbers(grid));
+            yield return Show(grid, Shows(grid, first));
             CollectionAssert.AreEqual(first, StatusNumbers(grid));
 
             grid.PageIndex = 1;
@@ -301,7 +290,6 @@ namespace inonego.Xeri.TEST.UI._TableGrid
             {
                 2, 2, 3,
             };
-            CollectionAssert.AreEqual(second, PageNumbers(grid));
             CollectionAssert.AreEqual(second, StatusNumbers(grid));
 
             grid.PageIndex = 2;
@@ -309,26 +297,25 @@ namespace inonego.Xeri.TEST.UI._TableGrid
             {
                 3, 3, 3,
             };
-            CollectionAssert.AreEqual(third, PageNumbers(grid));
             CollectionAssert.AreEqual(third, StatusNumbers(grid));
         }
 
         // ----------------------------------------------------------------------
         /// <summary>
-        /// <br/> 전체 행 수·페이지는 같고 머리 행 위치만 바뀌어도 페이지 바를 다시 센다
-        /// <br/> (페이지 값이 그대로라 페이지 바가 스스로 다시 그리지 않는 경우).
+        /// <br/> 전체 행 수·페이지는 같고 머리 행 위치만 바뀌어도 상태 줄을 다시 센다
+        /// <br/> (페이지 값이 그대로라 페이지 변경 알림이 없는 경우).
         /// </summary>
         // ----------------------------------------------------------------------
         [UnityTest]
-        public IEnumerator 머리_행_위치만_바뀌어도_페이지_바를_다시_센다()
+        public IEnumerator 머리_행_위치만_바뀌어도_상태_줄을_다시_센다()
         {
             var grid = CreateGrid(GroupedRows(), true);
             var before = new List<int>
             {
                 1, 1, 3,
             };
-            yield return Show(grid, Shows(grid, before, before));
-            CollectionAssert.AreEqual(before, PageNumbers(grid));
+            yield return Show(grid, Shows(grid, before));
+            CollectionAssert.AreEqual(before, StatusNumbers(grid));
 
             // 같은 5행, 첫 페이지 [row-a, row-b]
             var moved = new List<TableGridRow>
@@ -341,13 +328,12 @@ namespace inonego.Xeri.TEST.UI._TableGrid
             {
                 1, 2, 3,
             };
-            CollectionAssert.AreEqual(after, PageNumbers(grid));
             CollectionAssert.AreEqual(after, StatusNumbers(grid));
         }
 
         // ------------------------------------------------------------
         /// <summary>
-        /// 머리 행만 있는 페이지는 페이지 바와 상태 줄 모두 0-0이다.
+        /// 머리 행만 있는 페이지는 상태 줄이 0-0이다.
         /// </summary>
         // ------------------------------------------------------------
         [UnityTest]
@@ -362,8 +348,7 @@ namespace inonego.Xeri.TEST.UI._TableGrid
             {
                 0, 0, 1,
             };
-            yield return Show(grid, Shows(grid, expected, expected));
-            CollectionAssert.AreEqual(expected, PageNumbers(grid));
+            yield return Show(grid, Shows(grid, expected));
             CollectionAssert.AreEqual(expected, StatusNumbers(grid));
         }
 

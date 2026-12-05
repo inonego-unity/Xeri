@@ -1,10 +1,10 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TableGridRow.cs
-수정일 : 2026-11-25
+수정일 : 2026-12-06
 
 # 설명
 안정적인 행 식별자, 행 항목, 행 종류를 보유하는 행 스냅샷을 정의한다.
-셀 값은 형식 있는 열(TableGridColumn<TItem, TValue>)이 행 항목에서 꺼낸다.
+셀 값은 형식 있는 열(TableGridColumn<TRecord, TValue>)이 행 항목에서 꺼낸다.
 
 # 특이사항, 제약사항
 행 항목은 참조를 그대로 보관한다(구조체 항목은 행을 만들 때 한 번 박싱된다).
@@ -29,11 +29,11 @@ namespace inonego.Xeri.UI.TableGrid
 
         // ------------------------------------------------------------
         /// <summary>
-        /// <br/> 행을 만든다. item은 데이터 행이면 열이 값을 꺼낼 항목이고,
+        /// <br/> 행을 만든다. record는 데이터 행이면 열이 값을 꺼낼 항목이고,
         /// <br/> 그룹 머리·요약 행이면 제목 글자다.
         /// </summary>
         // ------------------------------------------------------------
-        public TableGridRow(string id, object item, TableGridRowKind kind = TableGridRowKind.Data)
+        public TableGridRow(string id, object record, TableGridRowKind kind = TableGridRowKind.Data)
         {
             TableGridID.Require(id, nameof(id), "행");
 
@@ -43,7 +43,7 @@ namespace inonego.Xeri.UI.TableGrid
             }
 
             ID = id;
-            Item = item;
+            Record = record;
             Kind = kind;
         }
 
@@ -59,7 +59,7 @@ namespace inonego.Xeri.UI.TableGrid
         /// 행 항목. 그룹 머리·요약 행이면 제목 글자다.
         /// </summary>
         // ------------------------------------------------------------
-        public object Item { get; }
+        public object Record { get; }
 
         // ------------------------------------------------------------
         /// <summary>
@@ -80,7 +80,7 @@ namespace inonego.Xeri.UI.TableGrid
         /// 항목이 글자면 그 글자, 아니면 빈 글자. 그룹 머리 제목에 쓴다.
         /// </summary>
         // ------------------------------------------------------------
-        public string Title => Item as string ?? string.Empty;
+        public string Title => Record as string ?? string.Empty;
 
     #endregion
 

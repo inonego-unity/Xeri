@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : XeriContextMenuRow.cs
-수정일 : 2026-11-18
+수정일 : 2026-12-06
 
 # 설명
 컨텍스트 메뉴의 명령 행 하나를 UXML 요소로 보여주고 클릭·포인터·포커스 입력을 메뉴에 전달한다.
@@ -35,7 +35,7 @@ namespace inonego.Xeri.UI
         internal readonly Label Label;
         internal readonly Label Shortcut;
         internal XeriContextMenuLevel Level;
-        internal XeriContextMenuItem Item;
+        internal XeriContextMenuNode Node;
 
     #endregion
 
@@ -76,25 +76,25 @@ namespace inonego.Xeri.UI
         /// 명령 항목을 행 UI에 연결하고 활성 여부를 반환한다.
         /// </summary>
         // ------------------------------------------------------------
-        internal bool Bind(XeriContextMenuLevel level, XeriContextMenuItem item)
+        internal bool Bind(XeriContextMenuLevel level, XeriContextMenuNode node)
         {
-            var isSubmenu = item.Kind == XeriContextMenuItem.ItemKind.Submenu;
-            var enabled = item.Enabled && (!isSubmenu || item.Children.Count > 0);
+            var isSubmenu = node.Kind == XeriContextMenuNode.NodeKind.Submenu;
+            var enabled = node.Enabled && (!isSubmenu || node.Children.Count > 0);
             Level = level;
-            Item = item;
+            Node = node;
             Button.style.height = level.Menu.Metrics.ActionHeight;
             Button.style.minHeight = level.Menu.Metrics.ActionHeight;
             Button.SetEnabled(enabled);
-            Label.text = item.Text;
-            Shortcut.text = isSubmenu ? "▸" : item.Shortcut ?? string.Empty;
+            Label.text = node.Text;
+            Shortcut.text = isSubmenu ? "▸" : node.Shortcut ?? string.Empty;
 
-            if (item.Icon != null)
+            if (node.Icon != null)
             {
-                Icon.image = item.Icon;
+                Icon.image = node.Icon;
                 Icon.scaleMode = ScaleMode.ScaleToFit;
                 Icon.style.display = DisplayStyle.Flex;
             }
-            else if (item.IsChecked)
+            else if (node.IsChecked)
             {
                 Check.style.display = DisplayStyle.Flex;
             }
@@ -103,7 +103,7 @@ namespace inonego.Xeri.UI
             {
                 Shortcut.AddToClassList("xeri-context-menu__shortcut--submenu");
             }
-            else if (string.IsNullOrEmpty(item.Shortcut))
+            else if (string.IsNullOrEmpty(node.Shortcut))
             {
                 Shortcut.style.display = DisplayStyle.None;
             }
@@ -129,7 +129,7 @@ namespace inonego.Xeri.UI
             Shortcut.style.display = DisplayStyle.Flex;
             Shortcut.RemoveFromClassList("xeri-context-menu__shortcut--submenu");
             Level = null;
-            Item = null;
+            Node = null;
         }
 
     #endregion
@@ -144,22 +144,22 @@ namespace inonego.Xeri.UI
         private void HandleClick()
         {
             var menu = Level?.Menu;
-            var item = Item;
+            var node = Node;
 
-            if (menu == null || item == null)
+            if (menu == null || node == null)
             {
                 return;
             }
 
-            if (item.Kind == XeriContextMenuItem.ItemKind.Submenu)
+            if (node.Kind == XeriContextMenuNode.NodeKind.Submenu)
             {
-                menu.ToggleSubmenu(Level, Button, item);
+                menu.ToggleSubmenu(Level, Button, node);
                 return;
             }
 
             menu.Close();
             menu.FocusOwner();
-            item.Execute?.Invoke();
+            node.Execute?.Invoke();
         }
 
         // ------------------------------------------------------------
@@ -169,7 +169,7 @@ namespace inonego.Xeri.UI
         // ------------------------------------------------------------
         private void HandlePointerEnter(PointerEnterEvent evt)
         {
-            Level?.Menu?.HandleItemPointerEnter(Level, Button);
+            Level?.Menu?.HandleNodePointerEnter(Level, Button);
         }
 
         // ------------------------------------------------------------
@@ -179,7 +179,7 @@ namespace inonego.Xeri.UI
         // ------------------------------------------------------------
         private void HandleFocusIn(FocusInEvent evt)
         {
-            Level?.Menu?.HandleItemFocusIn(Level, Button);
+            Level?.Menu?.HandleNodeFocusIn(Level, Button);
         }
 
     #endregion

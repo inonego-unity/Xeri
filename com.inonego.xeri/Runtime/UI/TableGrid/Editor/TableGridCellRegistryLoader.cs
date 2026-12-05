@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TableGridCellRegistryLoader.cs
-수정일 : 2026-11-24
+수정일 : 2026-12-06
 
 # 설명
 [TableGridValueFormat]·[TableGridCellView]·[TableGridInlineCellView]·[TableGridCellEditor] 특성을 붙인 형식을 TypeCache로 찾아
@@ -44,19 +44,19 @@ namespace inonego.Xeri.UI.TableGrid.Editor
             Register<TableGridCellEditorAttribute, TableGridCellEditor>(TableGridCellRegistry.RegisterEditor);
         }
 
-        private static void Register<TAttribute, TItem>(Action<Type, TItem, bool> register)
+        private static void Register<TAttribute, TBase>(Action<Type, TBase, bool> register)
         where TAttribute : TableGridCellRegistrationAttribute
-        where TItem : class
+        where TBase : class
         {
             foreach (var type in TypeCache.GetTypesWithAttribute<TAttribute>())
             {
-                if (type.IsAbstract || type.ContainsGenericParameters || !typeof(TItem).IsAssignableFrom(type))
+                if (type.IsAbstract || type.ContainsGenericParameters || !typeof(TBase).IsAssignableFrom(type))
                 {
-                    Debug.LogWarning($"[TableGrid] {type}은 {typeof(TItem).Name}의 구체 형식이 아니라 {typeof(TAttribute).Name}로 등록하지 않습니다.");
+                    Debug.LogWarning($"[TableGrid] {type}은 {typeof(TBase).Name}의 구체 형식이 아니라 {typeof(TAttribute).Name}로 등록하지 않습니다.");
                     continue;
                 }
 
-                if (!TryCreate(type, out TItem instance))
+                if (!TryCreate(type, out TBase instance))
                 {
                     continue;
                 }
@@ -76,11 +76,11 @@ namespace inonego.Xeri.UI.TableGrid.Editor
             }
         }
 
-        private static bool TryCreate<TItem>(Type type, out TItem instance) where TItem : class
+        private static bool TryCreate<TBase>(Type type, out TBase instance) where TBase : class
         {
             try
             {
-                instance = (TItem)Activator.CreateInstance(type, true);
+                instance = (TBase)Activator.CreateInstance(type, true);
                 return true;
             }
             catch (Exception exception)

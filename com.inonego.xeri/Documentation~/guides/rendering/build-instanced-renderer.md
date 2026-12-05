@@ -6,7 +6,7 @@
 
 프로젝트의 표시 데이터와 Unity GameObject/Renderer 수를 분리하고, 데이터 변경 시 batch snapshot을 재구성한 뒤 frame render에서는 이미 준비된 instance만 제출합니다.
 
-## 기본 lifecycle
+## 기본 순서
 
 ```text
 Clear
@@ -77,7 +77,7 @@ Instance data가 바뀌면 다시 `Clear → Add → Build`합니다. `Render()`
 - 생성 결과를 대량으로 시각화하는 경우
 - transform과 rendering layer mask 정도만 instance마다 달라지는 경우
 
-개별 transparent sorting, 복잡한 per-instance material property, 독립 GameObject lifecycle이 필요한 경우에는 다른 렌더링 경로가 더 적합할 수 있습니다.
+개별 transparent sorting, 복잡한 per-instance material property, GameObject를 따로 만들고 없애야 하는 경우에는 다른 렌더링 경로가 더 적합할 수 있습니다.
 
 ## 자원 수명
 

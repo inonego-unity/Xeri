@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TableGridExampleWindow.cs
-수정일 : 2026-11-24
+수정일 : 2026-12-06
 
 # 설명
 TableGrid의 화면과 조작을 확인하는 예제 창. 1만 행 가짜 데이터, 고정 열, 선택형 칩, 열 메뉴, 쿼리 칩을 보인다.
@@ -98,7 +98,7 @@ namespace inonego.Xeri.UI.TableGrid.Samples
 
         // 검색창 글자. 거르기는 이 창이 하므로 표가 아니라 창이 들고 있는다.
         private string searchText = string.Empty;
-        private readonly Dictionary<int, string[]> rowItems = new();
+        private readonly Dictionary<int, string[]> rowRecords = new();
         private readonly Dictionary<(int Row, int Column), string> editedValues = new();
         private readonly HashSet<int> deletedRows = new();
 
@@ -349,7 +349,7 @@ namespace inonego.Xeri.UI.TableGrid.Samples
                 indices.Sort(CompareRows);
             }
 
-            rowItems.Clear();
+            rowRecords.Clear();
 
             // 검색으로 거른 동안은 결과가 없을 때 "검색 결과 없음"이 보이도록 표에 알린다.
             grid.IsSourceNarrowed = !string.IsNullOrWhiteSpace(searchText);
@@ -412,7 +412,7 @@ namespace inonego.Xeri.UI.TableGrid.Samples
             }
 
             // 편집을 반영할 때 같은 배열에 쓸 수 있게 기억한다(표는 ApplyEditResults 때 항목을 다시 읽는다).
-            rowItems[index] = cells;
+            rowRecords[index] = cells;
             return new TableGridRow(RowID(index), cells);
         }
 
@@ -579,9 +579,9 @@ namespace inonego.Xeri.UI.TableGrid.Samples
                 var (row, column) = cells[position];
                 var value = accepted[position].Value as string ?? string.Empty;
                 editedValues[(row, column)] = value;
-                if (rowItems.TryGetValue(row, out var item))
+                if (rowRecords.TryGetValue(row, out var record))
                 {
-                    item[column] = value;
+                    record[column] = value;
                 }
             }
 

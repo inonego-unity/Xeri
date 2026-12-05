@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : ManagedReferenceEditorAction.cs
-수정일 : 2026-11-18
+수정일 : 2026-12-06
 
 # 설명
 SerializeReference의 구현 형식 선택·생성·참조 비우기·복사·붙여넣기를 공통 제공한다.
@@ -339,7 +339,7 @@ namespace inonego.Xeri.Serializable.Editor
 
             new XeriContextMenu(anchor).OpenBelow
             (
-                CreateMenuItems
+                CreateMenuNodes
                 (
                     property, declaredType, onChanged, chooseType, canApply, canChangeReference, canChooseType
                 )
@@ -353,7 +353,7 @@ namespace inonego.Xeri.Serializable.Editor
         /// <br/> 메뉴를 그리거나 열지 않으므로 호출한 쪽이 다른 항목과 함께 조립해서 연다.
         /// </summary>
         // --------------------------------------------------------------------------------
-        public static IReadOnlyList<XeriContextMenuItem> CreateMenuItems
+        public static IReadOnlyList<XeriContextMenuNode> CreateMenuNodes
         (
             SerializedProperty property,
             Type declaredType,
@@ -364,10 +364,10 @@ namespace inonego.Xeri.Serializable.Editor
             bool canChooseType = true
         )
         {
-            var items = new List<XeriContextMenuItem>();
+            var nodes = new List<XeriContextMenuNode>();
             if (property == null || declaredType == null)
             {
-                return items;
+                return nodes;
             }
 
             var targets = property.serializedObject.targetObjects;
@@ -469,46 +469,46 @@ namespace inonego.Xeri.Serializable.Editor
 
             if (!property.hasMultipleDifferentValues && property.managedReferenceValue != null)
             {
-                items.Add(XeriContextMenuItem.Label($"참조 ID: {property.managedReferenceId}"));
-                items.Add(XeriContextMenuItem.Separator());
+                nodes.Add(XeriContextMenuNode.Label($"참조 ID: {property.managedReferenceId}"));
+                nodes.Add(XeriContextMenuNode.Separator());
             }
 
             if (chooseType != null)
             {
-                items.Add(XeriContextMenuItem.Command("구현 형식 선택...", chooseType, enabled: canChooseType));
+                nodes.Add(XeriContextMenuNode.Command("구현 형식 선택...", chooseType, enabled: canChooseType));
             }
 
             var canClear = canChangeReference && (property.hasMultipleDifferentValues
                 || property.managedReferenceValue != null);
-            items.Add(XeriContextMenuItem.Command("참조 비우기 (Null)", ClearReference, enabled: canClear));
-            items.Add(XeriContextMenuItem.Separator());
-            items.Add(XeriContextMenuItem.Command("값으로 복사", CopyValue));
-            items.Add
+            nodes.Add(XeriContextMenuNode.Command("참조 비우기 (Null)", ClearReference, enabled: canClear));
+            nodes.Add(XeriContextMenuNode.Separator());
+            nodes.Add(XeriContextMenuNode.Command("값으로 복사", CopyValue));
+            nodes.Add
             (
-                XeriContextMenuItem.Command
+                XeriContextMenuNode.Command
                 (
                     "값으로 붙여넣기", PasteValue,
                     enabled: canChangeReference && SerializedPropertyClipboard.CanPasteValue(property, out _, declaredType)
                 )
             );
-            items.Add
+            nodes.Add
             (
-                XeriContextMenuItem.Command
+                XeriContextMenuNode.Command
                 (
                     "참조 링크 복사", CopyLink,
                     enabled: SerializedPropertyClipboard.CanCopyLink(property, out _)
                 )
             );
-            items.Add
+            nodes.Add
             (
-                XeriContextMenuItem.Command
+                XeriContextMenuNode.Command
                 (
                     "참조 링크 붙여넣기", PasteLink,
                     enabled: canChangeReference && SerializedPropertyClipboard.CanPasteLink(property, declaredType, out _)
                 )
             );
 
-            return items;
+            return nodes;
         }
 
         // ------------------------------------------------------------

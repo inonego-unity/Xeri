@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_Pool_PoolBase.cs
-수정일 : 2026-07-30
+수정일 : 2026-12-06
 
 # 설명
 PoolBase 시스템의 핵심 기능 테스트. Edit Mode.
@@ -44,7 +44,7 @@ public class TEST_Pool_PoolBase
     /// 테스트용 Pool 아이템 클래스.
     /// </summary>
     // ------------------------------------------------------------
-    private class TestPoolItem
+    private class TestPoolDummy
     {
         public int Value { get; set; }
     }
@@ -54,13 +54,13 @@ public class TEST_Pool_PoolBase
     /// 값 동등성을 구현한 참조 동일성 검증용 항목.
     /// </summary>
     // ------------------------------------------------------------
-    private class ValueEqualPoolItem
+    private class ValueEqualPoolDummy
     {
         public int Value { get; set; }
 
         public override bool Equals(object obj)
         {
-            return obj is ValueEqualPoolItem other && Value == other.Value;
+            return obj is ValueEqualPoolDummy other && Value == other.Value;
         }
 
         public override int GetHashCode() => Value;
@@ -71,16 +71,16 @@ public class TEST_Pool_PoolBase
     /// 테스트용 Pool 클래스.
     /// </summary>
     // ------------------------------------------------------------
-    private class TestPool : PoolBase<TestPoolItem>
+    private class TestPool : PoolBase<TestPoolDummy>
     {
-        protected override TestPoolItem AcquireNew()
+        protected override TestPoolDummy AcquireNew()
         {
-            return new TestPoolItem();
+            return new TestPoolDummy();
         }
 
-        protected override async Awaitable<TestPoolItem> AcquireNewAsync()
+        protected override async Awaitable<TestPoolDummy> AcquireNewAsync()
         {
-            return await Task.FromResult(new TestPoolItem());
+            return await Task.FromResult(new TestPoolDummy());
         }
     }
 
@@ -89,16 +89,16 @@ public class TEST_Pool_PoolBase
     /// 값 동등성 항목을 관리하는 테스트용 Pool 클래스.
     /// </summary>
     // ------------------------------------------------------------
-    private class ValueEqualPool : PoolBase<ValueEqualPoolItem>
+    private class ValueEqualPool : PoolBase<ValueEqualPoolDummy>
     {
-        protected override ValueEqualPoolItem AcquireNew()
+        protected override ValueEqualPoolDummy AcquireNew()
         {
-            return new ValueEqualPoolItem();
+            return new ValueEqualPoolDummy();
         }
 
-        protected override async Awaitable<ValueEqualPoolItem> AcquireNewAsync()
+        protected override async Awaitable<ValueEqualPoolDummy> AcquireNewAsync()
         {
-            return await Task.FromResult(new ValueEqualPoolItem());
+            return await Task.FromResult(new ValueEqualPoolDummy());
         }
     }
 
@@ -107,40 +107,40 @@ public class TEST_Pool_PoolBase
     /// 콜백 카운트 추적용 Pool 클래스.
     /// </summary>
     // ------------------------------------------------------------
-    private class TestPoolWithCallbacks : PoolBase<TestPoolItem>
+    private class TestPoolWithCallbacks : PoolBase<TestPoolDummy>
     {
         public int AcquireCallCount { get; private set; }
         public int ReleaseCallCount { get; private set; }
         public int PublicReleaseCallCount { get; private set; }
 
-        protected override TestPoolItem AcquireNew()
+        protected override TestPoolDummy AcquireNew()
         {
-            return new TestPoolItem();
+            return new TestPoolDummy();
         }
 
-        protected override async Awaitable<TestPoolItem> AcquireNewAsync()
+        protected override async Awaitable<TestPoolDummy> AcquireNewAsync()
         {
-            return await Task.FromResult(new TestPoolItem());
+            return await Task.FromResult(new TestPoolDummy());
         }
 
-        protected override void AcquireInternal(TestPoolItem item)
+        protected override void AcquireInternal(TestPoolDummy dummy)
         {
-            base.AcquireInternal(item);
+            base.AcquireInternal(dummy);
             AcquireCallCount++;
-            item.Value = 100;
+            dummy.Value = 100;
         }
 
-        public override void Release(TestPoolItem item, bool pushToReleased = true)
+        public override void Release(TestPoolDummy dummy, bool pushToReleased = true)
         {
             PublicReleaseCallCount++;
-            base.Release(item, pushToReleased);
+            base.Release(dummy, pushToReleased);
         }
 
-        protected override void ReleaseInternal(TestPoolItem item, bool removeFromAcquired = true, bool pushToReleased = true)
+        protected override void ReleaseInternal(TestPoolDummy dummy, bool removeFromAcquired = true, bool pushToReleased = true)
         {
             ReleaseCallCount++;
-            item.Value = 0;
-            base.ReleaseInternal(item, removeFromAcquired, pushToReleased);
+            dummy.Value = 0;
+            base.ReleaseInternal(dummy, removeFromAcquired, pushToReleased);
         }
     }
 
@@ -149,40 +149,40 @@ public class TEST_Pool_PoolBase
     /// 반환 실패와 Discard 횟수를 관찰하는 테스트용 Pool.
     /// </summary>
     // ------------------------------------------------------------
-    private class FailingReleasePool : PoolBase<TestPoolItem>
+    private class FailingReleasePool : PoolBase<TestPoolDummy>
     {
-        public TestPoolItem FailureItem { get; set; }
+        public TestPoolDummy FailureDummy { get; set; }
         public int ReleaseAttemptCount { get; private set; }
         public int DiscardCount { get; private set; }
 
-        protected override TestPoolItem AcquireNew()
+        protected override TestPoolDummy AcquireNew()
         {
-            return new TestPoolItem();
+            return new TestPoolDummy();
         }
 
-        protected override async Awaitable<TestPoolItem> AcquireNewAsync()
+        protected override async Awaitable<TestPoolDummy> AcquireNewAsync()
         {
-            return await Task.FromResult(new TestPoolItem());
+            return await Task.FromResult(new TestPoolDummy());
         }
 
         protected override void ReleaseInternal
         (
-            TestPoolItem item,
+            TestPoolDummy dummy,
             bool removeFromAcquired = true,
             bool pushToReleased = true
         )
         {
             ReleaseAttemptCount++;
 
-            if (ReferenceEquals(item, FailureItem))
+            if (ReferenceEquals(dummy, FailureDummy))
             {
                 throw new InvalidOperationException("release failure");
             }
 
-            base.ReleaseInternal(item, removeFromAcquired, pushToReleased);
+            base.ReleaseInternal(dummy, removeFromAcquired, pushToReleased);
         }
 
-        protected override void OnDiscard(TestPoolItem item)
+        protected override void OnDiscard(TestPoolDummy dummy)
         {
             DiscardCount++;
         }
@@ -210,12 +210,12 @@ public class TEST_Pool_PoolBase
     {
         var pool = new TestPool();
 
-        var item1 = pool.Acquire();
-        var item2 = pool.Acquire();
+        var dummy1 = pool.Acquire();
+        var dummy2 = pool.Acquire();
 
-        Assert.IsNotNull(item1);
-        Assert.IsNotNull(item2);
-        Assert.AreNotSame(item1, item2);
+        Assert.IsNotNull(dummy1);
+        Assert.IsNotNull(dummy2);
+        Assert.AreNotSame(dummy1, dummy2);
         Assert.AreEqual(2, pool.Acquired.Count);
         Assert.AreEqual(0, pool.Released.Count);
     }
@@ -228,24 +228,24 @@ public class TEST_Pool_PoolBase
     public void TEST_Pool_PoolBase_Release_아이템_반환_및_pushToReleased()
     {
         var pool = new TestPool();
-        var item1 = pool.Acquire();
-        var item2 = pool.Acquire();
+        var dummy1 = pool.Acquire();
+        var dummy2 = pool.Acquire();
 
-        // Release - item1
-        pool.Release(item1);
+        // Release - dummy1
+        pool.Release(dummy1);
 
         Assert.AreEqual(1, pool.Acquired.Count);
         Assert.AreEqual(1, pool.Released.Count);
 
-        // Release - item2
-        pool.Release(item2);
+        // Release - dummy2
+        pool.Release(dummy2);
 
         Assert.AreEqual(0, pool.Acquired.Count);
         Assert.AreEqual(2, pool.Released.Count);
 
-        // Release - item3 (pushToReleased: false)
-        var item3 = pool.Acquire();
-        pool.Release(item3, pushToReleased: false);
+        // Release - dummy3 (pushToReleased: false)
+        var dummy3 = pool.Acquire();
+        pool.Release(dummy3, pushToReleased: false);
 
         Assert.AreEqual(0, pool.Acquired.Count, "Acquired 목록에서 제거되어야 합니다.");
         Assert.AreEqual(1, pool.Released.Count, "Released 큐에 추가되지 않아야 합니다.");
@@ -259,12 +259,12 @@ public class TEST_Pool_PoolBase
     public void TEST_Pool_PoolBase_Release_후_Acquire_재사용()
     {
         var pool = new TestPool();
-        var item1 = pool.Acquire();
-        pool.Release(item1);
+        var dummy1 = pool.Acquire();
+        pool.Release(dummy1);
 
-        var item2 = pool.Acquire();
+        var dummy2 = pool.Acquire();
 
-        Assert.AreSame(item1, item2, "Released된 오브젝트가 재사용되어야 합니다");
+        Assert.AreSame(dummy1, dummy2, "Released된 오브젝트가 재사용되어야 합니다");
         Assert.AreEqual(1, pool.Acquired.Count);
         Assert.AreEqual(0, pool.Released.Count);
     }
@@ -325,17 +325,17 @@ public class TEST_Pool_PoolBase
 #region L-2: 오래된 Generation
 
     [Test]
-    public void TEST_Pool_직접반환과_재획득후_이전Lease는_현재Item에_영향없음()
+    public void TEST_Pool_직접반환과_재획득후_이전Lease는_현재객체에_영향없음()
     {
         var pool = new TestPool();
         var lease = pool.AcquireLease();
-        var item = lease.Value;
+        var dummy = lease.Value;
 
-        pool.Release(item);
+        pool.Release(dummy);
         var reacquired = pool.Acquire();
         lease.Dispose();
 
-        Assert.AreSame(item, reacquired);
+        Assert.AreSame(dummy, reacquired);
         Assert.IsTrue(pool.IsAcquired(reacquired));
         Assert.AreEqual(1, pool.Acquired.Count);
         Assert.AreEqual(0, pool.Released.Count);
@@ -346,11 +346,11 @@ public class TEST_Pool_PoolBase
 #region L-3: Lease 반환 실패
 
     [Test]
-    public void TEST_Pool_Lease반환실패_Item을_Released에_공개하지않고_Discard()
+    public void TEST_Pool_Lease반환실패_객체를_Released에_공개하지않고_Discard()
     {
         var pool = new FailingReleasePool();
         var lease = pool.AcquireLease();
-        pool.FailureItem = lease.Value;
+        pool.FailureDummy = lease.Value;
 
         Assert.Throws<InvalidOperationException>(() => lease.Dispose());
         lease.Dispose();
@@ -372,7 +372,7 @@ public class TEST_Pool_PoolBase
         var first = pool.Acquire();
         var failed = pool.Acquire();
         var third = pool.Acquire();
-        pool.FailureItem = failed;
+        pool.FailureDummy = failed;
 
         var exception = Assert.Throws<AggregateException>(() => pool.ReleaseAll());
 
@@ -395,14 +395,14 @@ public class TEST_Pool_PoolBase
     public void TEST_Pool_ReleaseAll_PublicReleaseOverride를_호출()
     {
         var pool = new TestPoolWithCallbacks();
-        var item = pool.Acquire();
+        var dummy = pool.Acquire();
 
         Assert.DoesNotThrow(() => pool.ReleaseAll());
 
         Assert.AreEqual(1, pool.PublicReleaseCallCount);
         Assert.AreEqual(0, pool.Acquired.Count);
         Assert.AreEqual(1, pool.Released.Count);
-        Assert.IsTrue(pool.IsReleased(item));
+        Assert.IsTrue(pool.IsReleased(dummy));
     }
 
 #endregion
@@ -413,8 +413,8 @@ public class TEST_Pool_PoolBase
     public void TEST_Pool_PoolBase_값이_같은_서로_다른_항목_별도_관리()
     {
         var pool   = new ValueEqualPool();
-        var first  = new ValueEqualPoolItem { Value = 1 };
-        var second = new ValueEqualPoolItem { Value = 1 };
+        var first  = new ValueEqualPoolDummy { Value = 1 };
+        var second = new ValueEqualPoolDummy { Value = 1 };
 
         pool.PushToReleased(first);
         pool.PushToReleased(second);
@@ -437,13 +437,13 @@ public class TEST_Pool_PoolBase
         var pool = new TestPool();
 
         // 풀에 없는 아이템 Release 시도
-        var nonPooledItem = new TestPoolItem();
-        Assert.Throws<InvalidOperationException>(() => pool.Release(nonPooledItem));
+        var nonPooledDummy = new TestPoolDummy();
+        Assert.Throws<InvalidOperationException>(() => pool.Release(nonPooledDummy));
 
         // 이미 Released된 아이템 다시 Release 시도
-        var item = pool.Acquire();
-        pool.Release(item);
-        Assert.Throws<InvalidOperationException>(() => pool.Release(item));
+        var dummy = pool.Acquire();
+        pool.Release(dummy);
+        Assert.Throws<InvalidOperationException>(() => pool.Release(dummy));
     }
 
 #endregion
@@ -454,21 +454,21 @@ public class TEST_Pool_PoolBase
     public void TEST_Pool_PoolBase_AcquireInternal_ReleaseInternal_콜백_호출()
     {
         var pool = new TestPoolWithCallbacks();
-        var item = pool.Acquire();
+        var dummy = pool.Acquire();
 
         Assert.AreEqual(1, pool.AcquireCallCount);
         Assert.AreEqual(0, pool.ReleaseCallCount);
 
-        pool.Release(item);
+        pool.Release(dummy);
 
         Assert.AreEqual(1, pool.AcquireCallCount);
         Assert.AreEqual(1, pool.ReleaseCallCount);
 
-        var item2 = pool.Acquire();
+        var dummy2 = pool.Acquire();
 
         Assert.AreEqual(2, pool.AcquireCallCount);
         Assert.AreEqual(1, pool.ReleaseCallCount);
-        Assert.AreSame(item, item2);
+        Assert.AreSame(dummy, dummy2);
     }
 
 #endregion
@@ -479,20 +479,20 @@ public class TEST_Pool_PoolBase
     public void TEST_Pool_PoolBase_PushToReleased_추가_및_중복_예외()
     {
         var pool = new TestPoolWithCallbacks();
-        var item = new TestPoolItem();
+        var dummy = new TestPoolDummy();
 
-        pool.PushToReleased(item);
+        pool.PushToReleased(dummy);
 
         Assert.AreEqual(1, pool.Released.Count);
         Assert.AreEqual(0, pool.Acquired.Count);
         Assert.AreEqual(1, pool.ReleaseCallCount, "PushToReleased 시 ReleaseInternal이 호출되어야 합니다.");
 
         // 중복 추가 시도 시 예외
-        Assert.Throws<InvalidOperationException>(() => pool.PushToReleased(item), "이미 풀에 있는 아이템을 추가하려고 하면 예외가 발생해야 합니다.");
+        Assert.Throws<InvalidOperationException>(() => pool.PushToReleased(dummy), "이미 풀에 있는 아이템을 추가하려고 하면 예외가 발생해야 합니다.");
 
         // 사용 중인 아이템 추가 시도 시 예외
-        var acquiredItem = pool.Acquire();
-        Assert.Throws<InvalidOperationException>(() => pool.PushToReleased(acquiredItem), "이미 사용 중인 아이템을 풀에 추가하려고 하면 예외가 발생해야 합니다.");
+        var acquiredDummy = pool.Acquire();
+        Assert.Throws<InvalidOperationException>(() => pool.PushToReleased(acquiredDummy), "이미 사용 중인 아이템을 풀에 추가하려고 하면 예외가 발생해야 합니다.");
     }
 
 #endregion
@@ -503,18 +503,18 @@ public class TEST_Pool_PoolBase
     public void TEST_Pool_PoolBase_PopFromReleased_재사용_및_새로_생성()
     {
         var pool = new TestPool();
-        var item1 = new TestPoolItem();
-        pool.PushToReleased(item1);
+        var dummy1 = new TestPoolDummy();
+        pool.PushToReleased(dummy1);
 
         // Released에 아이템이 있는 경우 — 재사용
-        var poppedItem1 = pool.PopFromReleased();
-        Assert.AreSame(item1, poppedItem1);
+        var poppedDummy1 = pool.PopFromReleased();
+        Assert.AreSame(dummy1, poppedDummy1);
         Assert.AreEqual(0, pool.Released.Count);
 
         // Released가 비어있는 경우 — 새로 생성
-        var poppedItem2 = pool.PopFromReleased();
-        Assert.IsNotNull(poppedItem2);
-        Assert.AreNotSame(item1, poppedItem2);
+        var poppedDummy2 = pool.PopFromReleased();
+        Assert.IsNotNull(poppedDummy2);
+        Assert.AreNotSame(dummy1, poppedDummy2);
     }
 
 #endregion
@@ -526,9 +526,9 @@ public class TEST_Pool_PoolBase
     {
         var pool1 = new TestPoolWithCallbacks();
         var pool2 = new TestPoolWithCallbacks();
-        var item = pool1.Acquire();
+        var dummy = pool1.Acquire();
 
-        pool1.MoveAcquiredOneTo(pool2, item);
+        pool1.MoveAcquiredOneTo(pool2, dummy);
 
         Assert.AreEqual(0, pool1.Acquired.Count, "원본 풀에서 제거되어야 합니다.");
         Assert.AreEqual(0, pool1.ReleaseCallCount, "소유권 이동은 원본 풀의 ReleaseInternal을 호출하지 않아야 합니다.");
@@ -546,8 +546,8 @@ public class TEST_Pool_PoolBase
         var pool1 = new TestPoolWithCallbacks();
         var pool2 = new TestPoolWithCallbacks();
 
-        pool1.PushToReleased(new TestPoolItem());
-        pool1.PushToReleased(new TestPoolItem());
+        pool1.PushToReleased(new TestPoolDummy());
+        pool1.PushToReleased(new TestPoolDummy());
 
         Assert.AreEqual(2, pool1.Released.Count);
         Assert.AreEqual(0, pool2.Released.Count);

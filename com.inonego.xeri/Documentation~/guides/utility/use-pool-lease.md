@@ -11,7 +11,7 @@
 `Pool<T>`는 `class, new()` 타입을 기본 생성자로 만듭니다.
 
 ```csharp
-public sealed class ReusableItem
+public sealed class Reusable
 {
     public int Value { get; set; }
 
@@ -25,19 +25,19 @@ public sealed class ReusableItem
 ## 2. Pool 생성
 
 ```csharp
-var pool = new Pool<ReusableItem>();
+var pool = new Pool<Reusable>();
 ```
 
 대기 항목이 없으면 `new T()`로 새 항목을 생성합니다.
 ## 3. Lease로 획득
 
 ```csharp
-using (Lease<ReusableItem> lease = pool.AcquireLease())
+using (Lease<Reusable> lease = pool.AcquireLease())
 {
-    ReusableItem item = lease.Value;
-    item.Value = 10;
+    Reusable pooled = lease.Value;
+    pooled.Value = 10;
 
-    Use(item);
+    Use(pooled);
 }
 ```
 
@@ -48,16 +48,16 @@ using (Lease<ReusableItem> lease = pool.AcquireLease())
 소유권을 다른 객체로 넘기거나 Lease보다 긴 수명을 직접 관리해야 하면 `Acquire()`를 사용할 수 있습니다.
 
 ```csharp
-ReusableItem item = pool.Acquire();
+Reusable pooled = pool.Acquire();
 
 try
 {
-    Use(item);
+    Use(pooled);
 }
 finally
 {
-    item.Reset();
-    pool.Release(item);
+    pooled.Reset();
+    pool.Release(pooled);
 }
 ```
 

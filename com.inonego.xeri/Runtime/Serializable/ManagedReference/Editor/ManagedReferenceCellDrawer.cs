@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : ManagedReferenceCellDrawer.cs
-수정일 : 2026-11-19
+수정일 : 2026-12-06
 
 # 설명
 컬렉션 Editor에서 SerializeReference 열의 셀을 그리고 새 참조 값을 만든다.
@@ -174,7 +174,7 @@ namespace inonego.Xeri.Serializable.Editor
                 return;
             }
 
-            var items = ManagedReferenceEditorAction.CreateMenuItems
+            var nodes = ManagedReferenceEditorAction.CreateMenuNodes
             (
                 property, GetDeclaredType(property, cell.Column),
                 cell.Commit,
@@ -183,7 +183,7 @@ namespace inonego.Xeri.Serializable.Editor
                 canChangeReference: cell.CanEdit && cell.Column.Edit != CollectionCellEdit.Draft,
                 canChooseType: cell.CanEdit
             );
-            new XeriContextMenu(view.ActionButton).OpenBelow(items);
+            new XeriContextMenu(view.ActionButton).OpenBelow(nodes);
         }
 
         // ------------------------------------------------------------

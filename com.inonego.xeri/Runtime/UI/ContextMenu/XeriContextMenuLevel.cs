@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : XeriContextMenuLevel.cs
-수정일 : 2026-11-18
+수정일 : 2026-12-06
 
 # 설명
 컨텍스트 메뉴 한 단계(루트 또는 하위 메뉴)의 UI와 선택·입력 상태를 보관한다.
@@ -41,7 +41,7 @@ namespace inonego.Xeri.UI
         internal PopupPlacementDirection Direction;
         internal int Depth;
         internal readonly List<Button> Buttons = new();
-        internal readonly Dictionary<Button, XeriContextMenuItem> Items = new();
+        internal readonly Dictionary<Button, XeriContextMenuNode> Nodes = new();
         internal readonly List<XeriContextMenuRow> Actions = new();
         internal readonly List<Label> Labels = new();
         internal readonly List<VisualElement> Separators = new();
@@ -189,7 +189,7 @@ namespace inonego.Xeri.UI
                 return;
             }
 
-            if (evt.target is not Button button || !Items.ContainsKey(button))
+            if (evt.target is not Button button || !Nodes.ContainsKey(button))
             {
                 Menu.CloseLevelsFrom(Depth + 1);
                 SetActive(null, false);
@@ -219,7 +219,7 @@ namespace inonego.Xeri.UI
         // ------------------------------------------------------------
         internal void HandleNonActionPointerEnter(PointerEnterEvent evt)
         {
-            Menu?.HandleItemPointerEnter(this, null);
+            Menu?.HandleNodePointerEnter(this, null);
         }
 
         // ------------------------------------------------------------

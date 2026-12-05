@@ -2,7 +2,7 @@
 
 Xeri는 Unity 프로젝트에서 반복되는 Runtime 수명, 데이터 접근, 재생과 직렬화 문제를 독립 모듈과 명시적인 계약으로 다루는 foundation framework입니다.
 
-게임 객체·Ability·Gameplay 기능은 [Xeri Game](https://inonego-unity.github.io/Xeri-Game/)에서 제공하며, Application UI lifecycle, Window, Tray는 별도 [Xeri UIFrame](https://inonego-unity.github.io/Xeri-UI/) package가 담당합니다.
+게임 객체·Ability·Gameplay 기능은 [Xeri Game](https://inonego-unity.github.io/Xeri-Game/)에서 제공하며, Application UI의 열기·닫기, Window, Tray는 별도 [Xeri UIFrame](https://inonego-unity.github.io/Xeri-UI/) package가 담당합니다.
 
 ## 처음이라면
 
@@ -53,7 +53,7 @@ Xeri 계약과 Runtime 수명
 Unity / External Storage / Rendering backend
 ```
 
-Xeri가 소유하는 범용 lifecycle과 프로젝트가 선택하는 정책을 구분하는 기준은 [프로젝트 통합 패턴](concepts/integration-patterns.md)에서 설명합니다.
+Xeri가 맡는 범용 동작과 프로젝트가 선택하는 정책을 구분하는 기준은 [프로젝트 통합 패턴](concepts/integration-patterns.md)에서 설명합니다.
 
 ## 더 보기
 

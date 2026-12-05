@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TableGridCellContext.cs
-수정일 : 2026-11-24
+수정일 : 2026-12-06
 
 # 설명
 셀 뷰·편집기가 받는 셀 문맥과, 셀 안에서 값 변경·확정·상세 편집을 요청하는 셀 호스트 계약을 정의한다.
@@ -66,13 +66,13 @@ namespace inonego.Xeri.UI.TableGrid
         // ------------------------------------------------------------
         public TableGridCellContext
         (
-            string rowID, int rowIndex, object item, TableGridColumn column, bool canEdit, ITableGridCellHost host,
+            string rowID, int rowIndex, object record, TableGridColumn column, bool canEdit, ITableGridCellHost host,
             Type valueType = null
         )
         {
             RowID = rowID;
             RowIndex = rowIndex;
-            Item = item;
+            Record = record;
             Column = column;
             CanEdit = canEdit;
             Host = host;
@@ -95,10 +95,10 @@ namespace inonego.Xeri.UI.TableGrid
 
         // ------------------------------------------------------------
         /// <summary>
-        /// 행 항목(TableGridRow.Item).
+        /// 행 항목(TableGridRow.Record).
         /// </summary>
         // ------------------------------------------------------------
-        public object Item { get; }
+        public object Record { get; }
 
         // ------------------------------------------------------------
         /// <summary>
@@ -136,7 +136,7 @@ namespace inonego.Xeri.UI.TableGrid
         // ------------------------------------------------------------
         public TableGridCellContext WithValueType(Type valueType)
         {
-            return new TableGridCellContext(RowID, RowIndex, Item, Column, CanEdit, Host, valueType);
+            return new TableGridCellContext(RowID, RowIndex, Record, Column, CanEdit, Host, valueType);
         }
 
     #endregion

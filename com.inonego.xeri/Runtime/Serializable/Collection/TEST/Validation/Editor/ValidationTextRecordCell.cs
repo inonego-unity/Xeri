@@ -1,10 +1,10 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
-파일명 : ValidationTextItemCell.cs
-수정일 : 2026-11-19
+파일명 : ValidationTextRecordCell.cs
+수정일 : 2026-12-06
 
 # 설명
 수동 검증 씬에서 셀 뷰 API를 확인하는 예시.
-필드가 셋이라 기본 요약이 타입 이름으로 보이는 ValidationTextItem을 텍스트·종류·사용 여부로 그린다.
+필드가 셋이라 기본 요약이 타입 이름으로 보이는 ValidationTextRecord를 텍스트·종류·사용 여부로 그린다.
 ========================================================================= BLOCK_HEADER_END */
 
 using System;
@@ -25,11 +25,11 @@ namespace inonego.Xeri.Serializable.Validation.Editor
 {
     // ============================================================
     /// <summary>
-    /// ValidationTextItem 셀을 텍스트와 종류 배지로 그리는 셀 뷰.
+    /// ValidationTextRecord 셀을 텍스트와 종류 배지로 그리는 셀 뷰.
     /// </summary>
     // ============================================================
-    [CustomCollectionCell(typeof(ValidationTextItem))]
-    internal sealed class ValidationTextItemCell : CollectionCellView
+    [CustomCollectionCell(typeof(ValidationTextRecord))]
+    internal sealed class ValidationTextRecordCell : CollectionCellView
     {
 
     #region 셀 UI
@@ -60,9 +60,9 @@ namespace inonego.Xeri.Serializable.Validation.Editor
         // ------------------------------------------------------------
         public override void BindCell(VisualElement element, SerializedProperty property)
         {
-            var text = property.FindPropertyRelative(nameof(ValidationTextItem.Text)).stringValue;
-            var kind = (ValidationKind)property.FindPropertyRelative(nameof(ValidationTextItem.Kind)).intValue;
-            var enabled = property.FindPropertyRelative(nameof(ValidationTextItem.Enabled)).boolValue;
+            var text = property.FindPropertyRelative(nameof(ValidationTextRecord.Text)).stringValue;
+            var kind = (ValidationKind)property.FindPropertyRelative(nameof(ValidationTextRecord.Kind)).intValue;
+            var enabled = property.FindPropertyRelative(nameof(ValidationTextRecord.Enabled)).boolValue;
 
             element.Q<Label>("text").text = string.IsNullOrEmpty(text) ? "(빈 텍스트)" : text;
             element.Q<Badge>("kind").text = kind.ToString();
@@ -81,8 +81,8 @@ namespace inonego.Xeri.Serializable.Validation.Editor
         // ------------------------------------------------------------
         public override string GetSearchText(SerializedProperty property)
         {
-            var text = property.FindPropertyRelative(nameof(ValidationTextItem.Text)).stringValue;
-            var kind = (ValidationKind)property.FindPropertyRelative(nameof(ValidationTextItem.Kind)).intValue;
+            var text = property.FindPropertyRelative(nameof(ValidationTextRecord.Text)).stringValue;
+            var kind = (ValidationKind)property.FindPropertyRelative(nameof(ValidationTextRecord.Kind)).intValue;
             return $"{text} {kind}";
         }
 

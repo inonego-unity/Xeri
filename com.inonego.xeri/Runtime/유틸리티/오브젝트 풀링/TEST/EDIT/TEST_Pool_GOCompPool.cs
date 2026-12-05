@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_Pool_GOCompPool.cs
-수정일 : 2026-07-30
+수정일 : 2026-12-06
 
 # 설명
 GOCompPool 시스템의 핵심 기능 테스트. Edit Mode.
@@ -70,11 +70,11 @@ public class TEST_Pool_GOCompPool
             throw new NotSupportedException();
         }
 
-        protected override void AcquireInternal(TestComponent item)
+        protected override void AcquireInternal(TestComponent pooled)
         {
             // 대상 인수 도중 변경될 수 있는 Unity 상태를 재현한 뒤 요청을 거절한다.
-            item.transform.SetParent(rejectedParent);
-            item.gameObject.SetActive(false);
+            pooled.transform.SetParent(rejectedParent);
+            pooled.gameObject.SetActive(false);
 
             throw new InvalidOperationException("테스트 대상 Pool이 Component 인수를 거절했습니다.");
         }
@@ -88,13 +88,13 @@ public class TEST_Pool_GOCompPool
     private sealed class TrackingProvider : IGameObjectProvider
     {
         public Transform Parent { get; set; }
-        public GameObject Item { get; set; }
+        public GameObject Supplied { get; set; }
         public bool FailRelease { get; set; }
         public int ReleaseCount { get; private set; }
 
         public GameObject Acquire(bool worldPositionStays = true)
         {
-            return Item;
+            return Supplied;
         }
 
         public Awaitable<GameObject> AcquireAsync(bool worldPositionStays = true)
@@ -132,7 +132,7 @@ public class TEST_Pool_GOCompPool
 
         protected override void ReleaseInternal
         (
-            TestComponent item,
+            TestComponent pooled,
             bool removeFromAcquired = true,
             bool pushToReleased = true
         )
@@ -292,7 +292,7 @@ public class TEST_Pool_GOCompPool
     public void TEST_GOCompPool_Component누락_Provider로_반환()
     {
         var gameObject = new GameObject("Missing Component");
-        var provider = new TrackingProvider { Item = gameObject };
+        var provider = new TrackingProvider { Supplied = gameObject };
         var pool = new GOCompPool<TestComponent>(provider);
 
         try
@@ -319,7 +319,7 @@ public class TEST_Pool_GOCompPool
         var gameObject = new GameObject("Missing Component");
         var provider = new TrackingProvider
         {
-            Item = gameObject,
+            Supplied = gameObject,
             FailRelease = true,
         };
         var pool = new GOCompPool<TestComponent>(provider);
@@ -365,7 +365,7 @@ public class TEST_Pool_GOCompPool
     {
         var gameObject = new GameObject("Lease Release Failure");
         var component = gameObject.AddComponent<TestComponent>();
-        var provider = new TrackingProvider { Item = gameObject };
+        var provider = new TrackingProvider { Supplied = gameObject };
         var pool = new FailingReleaseGOCompPool(provider);
 
         try
@@ -403,7 +403,7 @@ public class TEST_Pool_GOCompPool
         var component = gameObject.AddComponent<TestComponent>();
         var provider = new TrackingProvider
         {
-            Item = gameObject,
+            Supplied = gameObject,
             FailRelease = true,
         };
         var pool = new FailingReleaseGOCompPool(provider);

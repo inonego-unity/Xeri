@@ -1,9 +1,9 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
-파일명 : ValidationGroupItemCell.cs
-수정일 : 2026-11-19
+파일명 : ValidationGroupRecordCell.cs
+수정일 : 2026-12-06
 
 # 설명
-수동 검증 씬에서 ValidationGroupItem을 색 견본·이름·값 개수·대상 오브젝트로 그리는 셀 뷰 예시.
+수동 검증 씬에서 ValidationGroupRecord를 색 견본·이름·값 개수·대상 오브젝트로 그리는 셀 뷰 예시.
 ========================================================================= BLOCK_HEADER_END */
 
 using System;
@@ -24,11 +24,11 @@ namespace inonego.Xeri.Serializable.Validation.Editor
 {
     // ======================================================================
     /// <summary>
-    /// ValidationGroupItem 셀을 색 견본과 이름, 개수 배지로 그리는 셀 뷰.
+    /// ValidationGroupRecord 셀을 색 견본과 이름, 개수 배지로 그리는 셀 뷰.
     /// </summary>
     // ======================================================================
-    [CustomCollectionCell(typeof(ValidationGroupItem))]
-    internal sealed class ValidationGroupItemCell : CollectionCellView
+    [CustomCollectionCell(typeof(ValidationGroupRecord))]
+    internal sealed class ValidationGroupRecordCell : CollectionCellView
     {
 
     #region 셀 UI
@@ -72,10 +72,10 @@ namespace inonego.Xeri.Serializable.Validation.Editor
         // ------------------------------------------------------------
         public override void BindCell(VisualElement element, SerializedProperty property)
         {
-            var name = property.FindPropertyRelative(nameof(ValidationGroupItem.Name)).stringValue;
-            var values = property.FindPropertyRelative(nameof(ValidationGroupItem.Values));
-            var target = property.FindPropertyRelative(nameof(ValidationGroupItem.Target)).objectReferenceValue;
-            var tint = property.FindPropertyRelative(nameof(ValidationGroupItem.Tint)).colorValue;
+            var name = property.FindPropertyRelative(nameof(ValidationGroupRecord.Name)).stringValue;
+            var values = property.FindPropertyRelative(nameof(ValidationGroupRecord.Values));
+            var target = property.FindPropertyRelative(nameof(ValidationGroupRecord.Target)).objectReferenceValue;
+            var tint = property.FindPropertyRelative(nameof(ValidationGroupRecord.Tint)).colorValue;
 
             element.Q<ColorSwatch>("tint").Color = tint;
             element.Q<Label>("name").text = string.IsNullOrEmpty(name) ? "(이름 없음)" : name;
@@ -94,8 +94,8 @@ namespace inonego.Xeri.Serializable.Validation.Editor
         // ------------------------------------------------------------
         public override string GetSearchText(SerializedProperty property)
         {
-            var name = property.FindPropertyRelative(nameof(ValidationGroupItem.Name)).stringValue;
-            var target = property.FindPropertyRelative(nameof(ValidationGroupItem.Target)).objectReferenceValue;
+            var name = property.FindPropertyRelative(nameof(ValidationGroupRecord.Name)).stringValue;
+            var target = property.FindPropertyRelative(nameof(ValidationGroupRecord.Target)).objectReferenceValue;
             return target != null ? $"{name} {target.name}" : name;
         }
 

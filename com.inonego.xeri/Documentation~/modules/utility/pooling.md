@@ -19,17 +19,17 @@ Xeri Pool은 대기 중인 `Released` 항목과 사용 중인 `Acquired` 항목�
 일반 소비자는 `AcquireLease()`를 우선합니다.
 
 ```csharp
-var pool = new Pool<ReusableItem>();
+var pool = new Pool<Reusable>();
 
-using (Lease<ReusableItem> lease = pool.AcquireLease())
+using (Lease<Reusable> lease = pool.AcquireLease())
 {
-    ReusableItem item = lease.Value;
-    item.Execute();
+    Reusable pooled = lease.Value;
+    pooled.Execute();
 }
 // Dispose 시 현재 acquisition이 아직 유효하면 Pool로 반환
 ```
 
-직접 `Acquire()`를 사용한 경우에는 소유자가 `try/finally`나 동등한 수명 경계에서 `Release(item)`을 보장해야 합니다.
+직접 `Acquire()`를 사용한 경우에는 소유자가 `try/finally`나 동등한 수명 경계에서 `Release(pooled)`을 보장해야 합니다.
 
 ## 소유권 모델
 

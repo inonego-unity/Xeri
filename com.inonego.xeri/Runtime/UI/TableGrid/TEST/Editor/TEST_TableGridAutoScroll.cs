@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_TableGridAutoScroll.cs
-수정일 : 2026-11-22
+수정일 : 2026-12-06
 
 # 설명
 Editor 창에 TableGrid 두 개를 두고 휠 클릭 자동 스크롤이 누른 표에서만 시작하고,
@@ -49,7 +49,7 @@ namespace inonego.Xeri.TEST.UI._TableGrid
             // NONE
         }
 
-        private sealed class Item
+        private sealed class Record
         {
             // ------------------------------------------------------------
             /// <summary>
@@ -137,23 +137,23 @@ namespace inonego.Xeri.TEST.UI._TableGrid
 
             var columns = new TableGridColumn[]
             {
-                new TableGridColumn<Item, string>("id", "ID", item => item.ID, TableGridFormats.Text),
+                new TableGridColumn<Record, string>("id", "ID", record => record.ID, TableGridFormats.Text),
             };
             grid.SetColumns(columns);
 
-            var items = new List<Item>();
+            var records = new List<Record>();
             for (var index = 0; index < 300; index++)
             {
-                items.Add
+                records.Add
                 (
-                    new Item
+                    new Record
                     {
                         ID = $"{name}-{index}",
                     }
                 );
             }
 
-            grid.SetSource(new TableGridListSource<Item>(items, item => item.ID));
+            grid.SetSource(new TableGridListSource<Record>(records, record => record.ID));
             return grid;
         }
 

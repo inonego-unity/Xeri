@@ -2,12 +2,12 @@
 
 Unity UI Toolkit 범용 표 컨트롤입니다(`inonego.Xeri.UI.TableGrid`). Picker·Collection Editor·데이터 작업공간 표를 이 컨트롤 하나로 통일하는 중이며, Runtime(인게임)과 Editor 양쪽에서 씁니다.
 
-> 재설계 진행 중입니다. 현재는 표의 화면 구조(헤더, 고정 열, 세로 가상화, 셀 구성(값 규칙·셀 뷰·편집 방식), 선택 표시, 상태 줄), 열 폭 조절(헤더 경계 끌기, 더블클릭 내용 맞춤), 포인터·키보드 선택(셀 범위 끌기·자동 스크롤, 행 선택, 방향키·Tab·Home/End·PageUp/Down), 열 메뉴·필터 편집·열 표시·순서·빠른 이동 팝오버, 쿼리 칩, 본문 우클릭 메뉴, 셀 편집(입력칸·선택형 메뉴)과 복사·잘라내기·붙여넣기·지우기·행 삭제 요청, 행 이동 요청(끌기 손잡이·Alt+방향키·메뉴·잘라낸 행 삽입), 삽입 붙여넣기(복사한 행 삽입), 열 선택·열 이동(헤더 클릭·끌기, Ctrl+Space·Ctrl+Alt+←/→)까지 구현되어 있습니다. Picker와 Collection Editor는 이 표로 옮겼고(Collection은 셀 drawer·`CollectionCellView`를 `TableGridItemCellView` 어댑터로 감쌈), 팝업 편집기 위치와 장식 열·호스트 명령 목록이 남아 있습니다. Collection Editor 연결부(본문 메뉴 대체, 행 선택·활성 열 조회)는 internal입니다.
+> 재설계 진행 중입니다. 현재는 표의 화면 구조(헤더, 고정 열, 세로 가상화, 셀 구성(값 규칙·셀 뷰·편집 방식), 선택 표시, 상태 줄), 열 폭 조절(헤더 경계 끌기, 더블클릭 내용 맞춤), 포인터·키보드 선택(셀 범위 끌기·자동 스크롤, 행 선택, 방향키·Tab·Home/End·PageUp/Down), 열 메뉴·필터 편집·열 표시·순서·빠른 이동 팝오버, 쿼리 칩, 본문 우클릭 메뉴, 셀 편집(입력칸·선택형 메뉴)과 복사·잘라내기·붙여넣기·지우기·행 삭제 요청, 행 이동 요청(끌기 손잡이·Alt+방향키·메뉴·잘라낸 행 삽입), 삽입 붙여넣기(복사한 행 삽입), 열 선택·열 이동(헤더 클릭·끌기, Ctrl+Space·Ctrl+Alt+←/→)까지 구현되어 있습니다. Picker와 Collection Editor는 이 표로 옮겼고(Collection은 셀 drawer·`CollectionCellView`를 `TableGridRecordCellView` 어댑터로 감쌈), 팝업 편집기 위치와 장식 열·호스트 명령 목록이 남아 있습니다. Collection Editor 연결부(본문 메뉴 대체, 행 선택·활성 열 조회)는 internal입니다.
 
 ## 사용
 
 ```csharp
-// 행 항목(Item)은 데이터 그대로이고, 열이 항목에서 형식 있는 값을 꺼낸다.
+// 행 항목(Record)은 데이터 그대로이고, 열이 항목에서 형식 있는 값을 꺼낸다.
 var edit = TableGridCellEdit.Editor();
 var columns = new TableGridColumn[]
 {
@@ -51,7 +51,7 @@ rootVisualElement.Add(grid);
 ```
 
 - 열 폭은 `TableGridColumnLayout`(고정·가변, 최소·최대 폭, 가중치)으로 선언합니다.
-- 행은 `TableGridRow(id, item, kind)`입니다. 그룹 머리·요약 행은 제목 글자를 `Item`에 담습니다(`Title`). 표시 순서·숨김은 `SetVisibleColumns`로 바꾸며 행 데이터는 그대로입니다.
+- 행은 `TableGridRow(id, record, kind)`입니다. 그룹 머리·요약 행은 제목 글자를 `Record`에 담습니다(`Title`). 표시 순서·숨김은 `SetVisibleColumns`로 바꾸며 행 데이터는 그대로입니다.
 - 선택형 열(`TableGridFormats.Choice`)은 Xeri Core `Badge` 칩으로 보이고, 색은 `Choices` 순서로 6가지 톤을 돌려 씁니다.
 - 소스(`ITableGridSource`)는 동기입니다: `Count`, `GetRow(index)`, `IndexOf(rowID)`. 표는 선택·Shift 범위·키보드·클립보드를 모두 이 조회로 처리하므로 화면 밖 행도 바로 다룹니다. SQL·DB·파일 같은 외부 데이터는 호스트가 가져와 목록 소스로 넘기고, 가져오는 동안의 표시는 빈 상태 요소 속성 `EmptyContent`로 합니다.
 - `ApplyEditResults`는 항목에 쓰지 않습니다. 바뀐 행 중 결과에 든 행이 있으면 스크롤·선택을 지킨 채 보이는 셀을 다시 연결하므로, 호스트는 먼저 데이터(행 항목)를 바꿔 둡니다.
@@ -69,7 +69,7 @@ rootVisualElement.Add(grid);
 | `SetFilter(Func<T, bool>)` | 검색을 통과한 항목에 더 적용할 조건. `null`이면 거르지 않음 |
 | `SetSort(Comparison<T>)` / `SetSort(column, direction)` | 정렬 규칙 또는 열의 형식 있는 값 비교(값 규칙 `Compare`)와 방향. 같은 순위는 원본 순서를 지킵니다(안정 정렬) |
 | `Refresh()` / `Invalidate()` | 필터·정렬 함수가 읽는 상태가 바뀌었을 때 다시 적용 / 항목이 바뀌었을 때 항목별 캐시(검색 글자·행·ID 색인)까지 버리고 다시 적용 |
-| `SearchText`, `Count`, `this[index]`, `Items`, `IndexOf(item)`, `GetRow(index)` | 결과 읽기(읽기 전용). 행 ID 위치는 `ITableGridSource.IndexOf(rowID)` |
+| `SearchText`, `Count`, `this[index]`, `Records`, `IndexOf(record)`, `GetRow(index)` | 결과 읽기(읽기 전용). 행 ID 위치는 `ITableGridSource.IndexOf(rowID)` |
 
 - 항목별 검색 글자는 캐시합니다. 검색 열이 바뀌거나(`SetSearch`에 다른 열 목록) `Invalidate`를 부르면 버립니다.
 - 행(`TableGridRow`)과 ID→원본 위치 색인은 항목마다 한 번 만들어 둡니다. 검색·필터·정렬이 바뀌면 원본 위치→결과 위치 배열만 재사용해 다시 채웁니다. 항목 목록을 바꿨으면 `Invalidate`를 부릅니다.
@@ -104,12 +104,12 @@ rootVisualElement.Add(grid);
 
 ## 셀 구성
 
-셀은 표가 그리는 셀 틀 안에 **값 규칙 · 셀 뷰 · 편집 방식** 세 가지로 구성합니다. 값은 `TableGridColumn<TItem, TValue>` 안에서 형식 그대로 흐르고(글자·비교·셀 연결에서 박싱 없음), 편집 요청·클립보드 경계에서만 `object`가 됩니다.
+셀은 표가 그리는 셀 틀 안에 **값 규칙 · 셀 뷰 · 편집 방식** 세 가지로 구성합니다. 값은 `TableGridColumn<TRecord, TValue>` 안에서 형식 그대로 흐르고(글자·비교·셀 연결에서 박싱 없음), 편집 요청·클립보드 경계에서만 `object`가 됩니다.
 
 | 구성 | 형식 | 맡는 일 |
 | --- | --- | --- |
 | 값 규칙 | `TableGridValueFormat<TValue>` (`TableGridFormats.Text`·`Number(format)`·`Integer(format)`·`NumberText`·`Choice(choices)`·`Default<T>()`) | `ToText`(화면·검색·복사 글자), `TryParse`(붙여넣기·입력칸), `Validate`, `Compare`, `ClearValue`(`CanClear`), `CopyValue`(값 묶음), `Kind`·`Choices`(필터 UI) |
-| 셀 뷰 | `TableGridCellView<TValue>`(값을 받아 그림), `TableGridItemCellView`(행 항목·문맥만으로 그림), `TableGridInputCellView<TField, TValue>`(Inline 열의 입력칸) | 기본 셀 뷰(글자 Label, 선택형 칩)만 대체합니다. `MeasureWidth`가 있으면 내용 맞춤 폭으로 씁니다. Inline 열은 읽기용 셀 뷰 대신 Inline 셀 뷰를 씁니다 |
+| 셀 뷰 | `TableGridCellView<TValue>`(값을 받아 그림), `TableGridRecordCellView`(행 항목·문맥만으로 그림), `TableGridInputCellView<TField, TValue>`(Inline 열의 입력칸) | 기본 셀 뷰(글자 Label, 선택형 칩)만 대체합니다. `MeasureWidth`가 있으면 내용 맞춤 폭으로 씁니다. Inline 열은 읽기용 셀 뷰 대신 Inline 셀 뷰를 씁니다 |
 | 편집 방식 | `TableGridCellEdit.None`·`Editor(editor)`·`Inline(commit)`·`Detail` | 아래 표 |
 
 | 편집 방식 | 동작 |

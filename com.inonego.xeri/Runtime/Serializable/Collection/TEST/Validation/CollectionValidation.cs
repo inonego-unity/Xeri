@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : CollectionValidation.cs
-수정일 : 2026-11-18
+수정일 : 2026-12-06
 
 # 설명
 Collection Editor 수동 검증용 컴포넌트. 컬렉션 종류와 원소 종류를 조합별로 나열해
@@ -37,14 +37,14 @@ namespace inonego.Xeri.Serializable.Validation
         [SerializeField] private XDictionary_VV<ValidationKind, string> dictionaryEnumString = new();
 
         [Header("A-2. XDictionary Key V / Value R (SerializeReference)")]
-        [SerializeField] private XDictionary_VR<string, IValidationItem> dictionaryStringReference = new();
-        [SerializeField] private XDictionary_VR<int, IValidationItem> dictionaryIntReference = new();
+        [SerializeField] private XDictionary_VR<string, IValidationRecord> dictionaryStringReference = new();
+        [SerializeField] private XDictionary_VR<int, IValidationRecord> dictionaryIntReference = new();
 
         [Header("A-3. XDictionary Key R / Value V")]
-        [SerializeField] private XDictionary_RV<IValidationItem, int> dictionaryReferenceInt = new();
+        [SerializeField] private XDictionary_RV<IValidationRecord, int> dictionaryReferenceInt = new();
 
         [Header("A-4. XDictionary Key R / Value R")]
-        [SerializeField] private XDictionary_RR<IValidationItem, IValidationItem> dictionaryReferenceReference = new();
+        [SerializeField] private XDictionary_RR<IValidationRecord, IValidationRecord> dictionaryReferenceReference = new();
 
         [Header("A-5. XDictionary 비어 있음 / ReadOnly")]
         [SerializeField] private XDictionary_VV<string, int> dictionaryEmpty = new();
@@ -59,29 +59,29 @@ namespace inonego.Xeri.Serializable.Validation
         [Header("B-1. XHashSet")]
         [SerializeField] private XHashSet_V<int> hashSetInt = new();
         [SerializeField] private XHashSet_V<string> hashSetString = new();
-        [SerializeField] private XHashSet_R<IValidationItem> hashSetReference = new();
+        [SerializeField] private XHashSet_R<IValidationRecord> hashSetReference = new();
 
         [Header("B-2. XQueue")]
         [SerializeField] private XQueue_V<int> queueInt = new();
-        [SerializeField] private XQueue_R<IValidationItem> queueReference = new();
+        [SerializeField] private XQueue_R<IValidationRecord> queueReference = new();
 
         [Header("B-3. XStack")]
         [SerializeField] private XStack_V<int> stackInt = new();
-        [SerializeField] private XStack_R<IValidationItem> stackReference = new();
+        [SerializeField] private XStack_R<IValidationRecord> stackReference = new();
 
     #endregion
 
     #region C. XOrdered / XPriorityQueue
 
         [Header("C-1. XOrdered (순서 Key)")]
-        [SerializeField] private XOrdered<int, IValidationItem> orderedInt = new();
-        [SerializeField] private XOrdered<float, IValidationItem> orderedFloat = new();
+        [SerializeField] private XOrdered<int, IValidationRecord> orderedInt = new();
+        [SerializeField] private XOrdered<float, IValidationRecord> orderedFloat = new();
 
         [Header("C-2. XOrdered (순서 + 고유 Key)")]
-        [SerializeField] private XOrdered<int, string, IValidationItem> orderedKeyed = new();
+        [SerializeField] private XOrdered<int, string, IValidationRecord> orderedKeyed = new();
 
         [Header("C-3. XPriorityQueue")]
-        [SerializeField] private XPriorityQueue<IValidationItem, int> priorityQueue = new();
+        [SerializeField] private XPriorityQueue<IValidationRecord, int> priorityQueue = new();
 
     #endregion
 
@@ -142,7 +142,7 @@ namespace inonego.Xeri.Serializable.Validation
 
         [Header("E-2. 클래스 원소 (다형성 없음)")]
         [CollectionEditor]
-        [SerializeField] private List<ValidationGroupItem> listGroup = new();
+        [SerializeField] private List<ValidationGroupRecord> listGroup = new();
 
     #endregion
 
@@ -150,18 +150,18 @@ namespace inonego.Xeri.Serializable.Validation
 
         [Header("F-1. 인터페이스 선언 (형식 선택 필요)")]
         [CollectionEditor]
-        [SerializeReference] private List<IValidationItem> listReference = new();
+        [SerializeReference] private List<IValidationRecord> listReference = new();
 
         [CollectionEditor]
-        [SerializeReference] private IValidationItem[] arrayReference = Array.Empty<IValidationItem>();
+        [SerializeReference] private IValidationRecord[] arrayReference = Array.Empty<IValidationRecord>();
 
         [Header("F-2. 구체 클래스 선언 (바로 생성)")]
         [CollectionEditor]
-        [SerializeReference] private List<ValidationNumberItem> listConcreteReference = new();
+        [SerializeReference] private List<ValidationNumberRecord> listConcreteReference = new();
 
         [Header("F-3. 비어 있음")]
         [CollectionEditor]
-        [SerializeReference] private List<IValidationItem> listReferenceEmpty = new();
+        [SerializeReference] private List<IValidationRecord> listReferenceEmpty = new();
 
     #endregion
 
@@ -194,17 +194,17 @@ namespace inonego.Xeri.Serializable.Validation
             dictionaryEnumString.Add(ValidationKind.Alpha, "FIRST");
             dictionaryEnumString.Add(ValidationKind.Beta, "SECOND");
 
-            dictionaryStringReference.Add("NUMBER", new ValidationNumberItem(7));
-            dictionaryStringReference.Add("TEXT", new ValidationTextItem("HELLO"));
-            dictionaryStringReference.Add("GROUP", new ValidationGroupItem("G", 1, 2));
-            dictionaryIntReference.Add(1, new ValidationNumberItem(1));
-            dictionaryIntReference.Add(2, new ValidationTextItem("TWO", ValidationKind.Beta));
+            dictionaryStringReference.Add("NUMBER", new ValidationNumberRecord(7));
+            dictionaryStringReference.Add("TEXT", new ValidationTextRecord("HELLO"));
+            dictionaryStringReference.Add("GROUP", new ValidationGroupRecord("G", 1, 2));
+            dictionaryIntReference.Add(1, new ValidationNumberRecord(1));
+            dictionaryIntReference.Add(2, new ValidationTextRecord("TWO", ValidationKind.Beta));
 
-            dictionaryReferenceInt.Add(new ValidationNumberItem(1), 100);
-            dictionaryReferenceInt.Add(new ValidationTextItem("KEY"), 200);
+            dictionaryReferenceInt.Add(new ValidationNumberRecord(1), 100);
+            dictionaryReferenceInt.Add(new ValidationTextRecord("KEY"), 200);
 
-            dictionaryReferenceReference.Add(new ValidationNumberItem(1), new ValidationTextItem("VALUE"));
-            dictionaryReferenceReference.Add(new ValidationTextItem("K"), new ValidationGroupItem("V", 4, 5));
+            dictionaryReferenceReference.Add(new ValidationNumberRecord(1), new ValidationTextRecord("VALUE"));
+            dictionaryReferenceReference.Add(new ValidationTextRecord("K"), new ValidationGroupRecord("V", 4, 5));
 
             dictionaryReadOnly.Add("FIXED", 1);
             dictionaryReadOnly.Add("READONLY", 2);
@@ -214,32 +214,32 @@ namespace inonego.Xeri.Serializable.Validation
             hashSetInt.Add(3);
             hashSetString.Add("A");
             hashSetString.Add("B");
-            hashSetReference.Add(new ValidationNumberItem(1));
-            hashSetReference.Add(new ValidationTextItem("SET"));
+            hashSetReference.Add(new ValidationNumberRecord(1));
+            hashSetReference.Add(new ValidationTextRecord("SET"));
 
             queueInt.Enqueue(1);
             queueInt.Enqueue(2);
             queueInt.Enqueue(3);
-            queueReference.Enqueue(new ValidationNumberItem(1));
-            queueReference.Enqueue(new ValidationTextItem("QUEUE"));
+            queueReference.Enqueue(new ValidationNumberRecord(1));
+            queueReference.Enqueue(new ValidationTextRecord("QUEUE"));
 
             stackInt.Push(1);
             stackInt.Push(2);
             stackInt.Push(3);
-            stackReference.Push(new ValidationNumberItem(1));
-            stackReference.Push(new ValidationTextItem("STACK"));
+            stackReference.Push(new ValidationNumberRecord(1));
+            stackReference.Push(new ValidationTextRecord("STACK"));
 
-            orderedInt.Add(10, new ValidationNumberItem(10));
-            orderedInt.Add(20, new ValidationTextItem("TWENTY"));
-            orderedInt.Add(5, new ValidationGroupItem("FIVE", 5));
-            orderedFloat.Add(0.5f, new ValidationNumberItem(1));
-            orderedFloat.Add(1.5f, new ValidationTextItem("FLOAT"));
-            orderedKeyed.Add(1, "ALPHA", new ValidationNumberItem(1));
-            orderedKeyed.Add(2, "BETA", new ValidationTextItem("BETA"));
+            orderedInt.Add(10, new ValidationNumberRecord(10));
+            orderedInt.Add(20, new ValidationTextRecord("TWENTY"));
+            orderedInt.Add(5, new ValidationGroupRecord("FIVE", 5));
+            orderedFloat.Add(0.5f, new ValidationNumberRecord(1));
+            orderedFloat.Add(1.5f, new ValidationTextRecord("FLOAT"));
+            orderedKeyed.Add(1, "ALPHA", new ValidationNumberRecord(1));
+            orderedKeyed.Add(2, "BETA", new ValidationTextRecord("BETA"));
 
-            priorityQueue.Enqueue(new ValidationNumberItem(1), 5);
-            priorityQueue.Enqueue(new ValidationTextItem("HIGH"), 1);
-            priorityQueue.Enqueue(new ValidationGroupItem("LOW", 9), 9);
+            priorityQueue.Enqueue(new ValidationNumberRecord(1), 5);
+            priorityQueue.Enqueue(new ValidationTextRecord("HIGH"), 1);
+            priorityQueue.Enqueue(new ValidationGroupRecord("LOW", 9), 9);
 
             listInt.AddRange(new[] { 10, 20, 30 });
             listFloat.AddRange(new[] { 0.5f, 1.25f, 2f });
@@ -263,19 +263,19 @@ namespace inonego.Xeri.Serializable.Validation
                 new ValidationRow("A", 1, 0.1f, true, ValidationKind.Gamma),
                 new ValidationRow("B", 2, 0.2f, false, ValidationKind.Delta),
             };
-            listGroup.Add(new ValidationGroupItem("FIRST", 1, 2, 3));
-            listGroup.Add(new ValidationGroupItem("SECOND", 4, 5));
+            listGroup.Add(new ValidationGroupRecord("FIRST", 1, 2, 3));
+            listGroup.Add(new ValidationGroupRecord("SECOND", 4, 5));
 
-            listReference.Add(new ValidationNumberItem(1));
-            listReference.Add(new ValidationTextItem("TWO"));
-            listReference.Add(new ValidationGroupItem("THREE", 3));
-            arrayReference = new IValidationItem[]
+            listReference.Add(new ValidationNumberRecord(1));
+            listReference.Add(new ValidationTextRecord("TWO"));
+            listReference.Add(new ValidationGroupRecord("THREE", 3));
+            arrayReference = new IValidationRecord[]
             {
-                new ValidationNumberItem(10),
-                new ValidationTextItem("ARRAY"),
+                new ValidationNumberRecord(10),
+                new ValidationTextRecord("ARRAY"),
             };
-            listConcreteReference.Add(new ValidationNumberItem(1));
-            listConcreteReference.Add(new ValidationNumberItem(2));
+            listConcreteReference.Add(new ValidationNumberRecord(1));
+            listConcreteReference.Add(new ValidationNumberRecord(2));
 
             ApplyRuntime();
         }
@@ -328,7 +328,7 @@ namespace inonego.Xeri.Serializable.Validation
             listGroup.Clear();
 
             listReference.Clear();
-            arrayReference = Array.Empty<IValidationItem>();
+            arrayReference = Array.Empty<IValidationRecord>();
             listConcreteReference.Clear();
             listReferenceEmpty.Clear();
 

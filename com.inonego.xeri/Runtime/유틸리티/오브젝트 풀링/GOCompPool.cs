@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : GOCompPool.cs
-수정일 : 2026-07-30
+수정일 : 2026-12-06
 
 # 설명
 Unity Component를 대상으로 하는 오브젝트 풀.
@@ -117,17 +117,17 @@ namespace inonego.Xeri.Pool
         // ------------------------------------------------------------
         public T Acquire(bool worldPositionStays)
         {
-            var item = TakeForAcquire(worldPositionStays);
+            var pooled = TakeForAcquire(worldPositionStays);
 
             try
             {
-                AcquireInternal(item, worldPositionStays);
-                return item;
+                AcquireInternal(pooled, worldPositionStays);
+                return pooled;
             }
             catch
             {
                 // 현재 풀에서 꺼낸 후보는 획득 실패 시 같은 풀의 Released 소유권으로 되돌린다.
-                PushToReleased(item, worldPositionStays);
+                PushToReleased(pooled, worldPositionStays);
                 throw;
             }
         }
@@ -150,17 +150,17 @@ namespace inonego.Xeri.Pool
         // ----------------------------------------------------------------------------------------------------
         public async Awaitable<T> AcquireAsync(bool worldPositionStays)
         {
-            var item = await TakeForAcquireAsync(worldPositionStays);
+            var pooled = await TakeForAcquireAsync(worldPositionStays);
 
             try
             {
-                AcquireInternal(item, worldPositionStays);
-                return item;
+                AcquireInternal(pooled, worldPositionStays);
+                return pooled;
             }
             catch
             {
                 // 현재 풀에서 꺼낸 후보는 획득 실패 시 같은 풀의 Released 소유권으로 되돌린다.
-                PushToReleased(item, worldPositionStays);
+                PushToReleased(pooled, worldPositionStays);
                 throw;
             }
         }
@@ -172,11 +172,11 @@ namespace inonego.Xeri.Pool
         // ------------------------------------------------------------
         public Lease<T> AcquireLease(bool worldPositionStays)
         {
-            var item = Acquire(worldPositionStays);
+            var pooled = Acquire(worldPositionStays);
 
             return CreateAcquisitionLease
             (
-                item,
+                pooled,
                 (value, pushToReleased) => Release
                 (
                     value,
@@ -193,11 +193,11 @@ namespace inonego.Xeri.Pool
         // ----------------------------------------------------------------------------------------------------
         public async Awaitable<Lease<T>> AcquireLeaseAsync(bool worldPositionStays)
         {
-            var item = await AcquireAsync(worldPositionStays);
+            var pooled = await AcquireAsync(worldPositionStays);
 
             return CreateAcquisitionLease
             (
-                item,
+                pooled,
                 (value, pushToReleased) => Release
                 (
                     value,
@@ -270,24 +270,24 @@ namespace inonego.Xeri.Pool
         // ----------------------------------------------------------------------
         protected virtual void AcquireInternal
         (
-            T item,
+            T pooled,
             bool worldPositionStays
         )
         {
-            ValidateIncoming(item);
-            base.AcquireInternal(item);
+            ValidateIncoming(pooled);
+            base.AcquireInternal(pooled);
 
             try
             {
                 // 활성화 콜백이 현재 풀 소유권을 조회할 수 있도록 Acquired 확정 뒤 상태를 적용한다.
-                ApplyAcquiredState(item, worldPositionStays);
+                ApplyAcquiredState(pooled, worldPositionStays);
             }
             catch
             {
                 // 외부 인수에도 사용하는 경계이므로 이번 호출이 추가한 Acquired 소유권만 되돌린다.
                 base.ReleaseInternal
                 (
-                    item,
+                    pooled,
                     removeFromAcquired: true,
                     pushToReleased: false
                 );
@@ -301,9 +301,9 @@ namespace inonego.Xeri.Pool
         /// 다른 풀이 전달한 Component를 기본 활성 상태로 인수합니다.
         /// </summary>
         // ------------------------------------------------------------
-        protected override void AcquireInternal(T item)
+        protected override void AcquireInternal(T pooled)
         {
-            AcquireInternal(item, worldPositionStays: true);
+            AcquireInternal(pooled, worldPositionStays: true);
         }
 
     #endregion
@@ -315,20 +315,20 @@ namespace inonego.Xeri.Pool
         /// 기본 위치 유지 정책으로 Component를 반환합니다.
         /// </summary>
         // ------------------------------------------------------------
-        public override void Release(T item, bool pushToReleased = true)
+        public override void Release(T pooled, bool pushToReleased = true)
         {
-            if (item == null)
+            if (pooled == null)
             {
-                throw new ArgumentNullException(nameof(item));
+                throw new ArgumentNullException(nameof(pooled));
             }
 
-            if (!IsAcquired(item))
+            if (!IsAcquired(pooled))
             {
                 throw new InvalidOperationException("현재 풀에서 사용 중이지 않은 Component를 반환할 수 없습니다.");
             }
 
             // 기본 반환은 PoolBase의 단일 획득 해제 계약을 그대로 사용한다.
-            base.Release(item, pushToReleased);
+            base.Release(pooled, pushToReleased);
         }
 
         // ------------------------------------------------------------
@@ -338,24 +338,24 @@ namespace inonego.Xeri.Pool
         // ------------------------------------------------------------
         public void Release
         (
-            T item,
+            T pooled,
             bool pushToReleased = true,
             bool worldPositionStays = true
         )
         {
-            if (item == null)
+            if (pooled == null)
             {
-                throw new ArgumentNullException(nameof(item));
+                throw new ArgumentNullException(nameof(pooled));
             }
 
-            if (!IsAcquired(item))
+            if (!IsAcquired(pooled))
             {
                 throw new InvalidOperationException("현재 풀에서 사용 중이지 않은 Component를 반환할 수 없습니다.");
             }
 
             ReleaseInternal
             (
-                item,
+                pooled,
                 removeFromAcquired: true,
                 pushToReleased,
                 worldPositionStays
@@ -367,9 +367,9 @@ namespace inonego.Xeri.Pool
         /// 기본 위치 유지 정책으로 외부 Component를 Released 소유권에 인수합니다.
         /// </summary>
         // ------------------------------------------------------------
-        public override void PushToReleased(T item)
+        public override void PushToReleased(T pooled)
         {
-            PushToReleased(item, worldPositionStays: true);
+            PushToReleased(pooled, worldPositionStays: true);
         }
 
         // ----------------------------------------------------------------------
@@ -378,13 +378,13 @@ namespace inonego.Xeri.Pool
         /// <br/> 상태 적용이 실패하면 현재 풀의 소유권은 소비하지 않습니다.
         /// </summary>
         // ----------------------------------------------------------------------
-        public void PushToReleased(T item, bool worldPositionStays)
+        public void PushToReleased(T pooled, bool worldPositionStays)
         {
-            ValidateIncoming(item);
+            ValidateIncoming(pooled);
 
             ReleaseInternal
             (
-                item,
+                pooled,
                 removeFromAcquired: false,
                 pushToReleased: true,
                 worldPositionStays
@@ -398,14 +398,14 @@ namespace inonego.Xeri.Pool
         // ------------------------------------------------------------
         protected override void ReleaseInternal
         (
-            T item,
+            T pooled,
             bool removeFromAcquired = true,
             bool pushToReleased = true
         )
         {
             ReleaseInternal
             (
-                item,
+                pooled,
                 removeFromAcquired,
                 pushToReleased,
                 worldPositionStays: true
@@ -420,23 +420,23 @@ namespace inonego.Xeri.Pool
         // ----------------------------------------------------------------------
         protected virtual void ReleaseInternal
         (
-            T item,
+            T pooled,
             bool removeFromAcquired,
             bool pushToReleased,
             bool worldPositionStays
         )
         {
-            if (item == null)
+            if (pooled == null)
             {
-                throw new ArgumentNullException(nameof(item));
+                throw new ArgumentNullException(nameof(pooled));
             }
 
             // Unity 비활성 상태를 적용한 뒤 Acquired와 Released 소유권을 갱신한다.
-            ApplyReleasedState(item, worldPositionStays);
+            ApplyReleasedState(pooled, worldPositionStays);
 
             base.ReleaseInternal
             (
-                item,
+                pooled,
                 removeFromAcquired,
                 pushToReleased
             );
@@ -448,9 +448,9 @@ namespace inonego.Xeri.Pool
         /// <br/> Provider 반환은 이 Terminal 정리 경계에서 한 번만 시도합니다.
         /// </summary>
         // ----------------------------------------------------------------------
-        protected override void OnDiscard(T item)
+        protected override void OnDiscard(T pooled)
         {
-            RequiredProvider.Release(item.gameObject);
+            RequiredProvider.Release(pooled.gameObject);
         }
 
     #endregion
@@ -462,12 +462,12 @@ namespace inonego.Xeri.Pool
         /// 기본 위치 유지 정책으로 Acquired Component를 다른 풀로 이동합니다.
         /// </summary>
         // ------------------------------------------------------------
-        public override void MoveAcquiredOneTo(IPool<T> other, T item)
+        public override void MoveAcquiredOneTo(IPool<T> other, T pooled)
         {
             MoveAcquiredOneTo
             (
                 other,
-                item,
+                pooled,
                 worldPositionStays: true
             );
         }
@@ -481,7 +481,7 @@ namespace inonego.Xeri.Pool
         public void MoveAcquiredOneTo
         (
             IPool<T> other,
-            T item,
+            T pooled,
             bool worldPositionStays
         )
         {
@@ -490,9 +490,9 @@ namespace inonego.Xeri.Pool
                 throw new ArgumentNullException(nameof(other));
             }
 
-            if (item == null)
+            if (pooled == null)
             {
-                throw new ArgumentNullException(nameof(item));
+                throw new ArgumentNullException(nameof(pooled));
             }
 
             if (ReferenceEquals(this, other))
@@ -500,12 +500,12 @@ namespace inonego.Xeri.Pool
                 return;
             }
 
-            if (!IsAcquired(item))
+            if (!IsAcquired(pooled))
             {
                 throw new InvalidOperationException("현재 풀에서 사용 중이지 않은 Component를 이동할 수 없습니다.");
             }
 
-            if (other.IsAcquired(item) || other.IsReleased(item))
+            if (other.IsAcquired(pooled) || other.IsReleased(pooled))
             {
                 throw new InvalidOperationException("대상 풀이 이미 같은 Component를 관리하고 있습니다.");
             }
@@ -514,21 +514,21 @@ namespace inonego.Xeri.Pool
             {
                 if (other is GOCompPool<T> otherGoPool)
                 {
-                    otherGoPool.AcquireInternal(item, worldPositionStays);
+                    otherGoPool.AcquireInternal(pooled, worldPositionStays);
                 }
                 else
                 {
-                    other.AcquireInternal(item);
+                    other.AcquireInternal(pooled);
                 }
             }
             catch
             {
                 // 대상이 인수를 완료하지 못하면 원본 풀의 활성 상태와 부모를 다시 적용한다.
-                ApplyAcquiredState(item, worldPositionStays);
+                ApplyAcquiredState(pooled, worldPositionStays);
                 throw;
             }
 
-            acquiredGens.Remove(item);
+            acquiredGens.Remove(pooled);
         }
 
         // ------------------------------------------------------------
@@ -559,22 +559,22 @@ namespace inonego.Xeri.Pool
                 return;
             }
 
-            var item = TakeForAcquire(worldPositionStays);
+            var pooled = TakeForAcquire(worldPositionStays);
 
             try
             {
                 if (other is GOCompPool<T> otherGoPool)
                 {
-                    otherGoPool.PushToReleased(item, worldPositionStays);
+                    otherGoPool.PushToReleased(pooled, worldPositionStays);
                 }
                 else
                 {
-                    other.PushToReleased(item);
+                    other.PushToReleased(pooled);
                 }
             }
             catch
             {
-                PushToReleased(item, worldPositionStays);
+                PushToReleased(pooled, worldPositionStays);
                 throw;
             }
         }
@@ -618,14 +618,14 @@ namespace inonego.Xeri.Pool
         /// Acquired Component의 부모와 활성 상태를 적용합니다.
         /// </summary>
         // ------------------------------------------------------------
-        private void ApplyAcquiredState(T item, bool worldPositionStays)
+        private void ApplyAcquiredState(T pooled, bool worldPositionStays)
         {
-            if (item.transform.parent != Parent)
+            if (pooled.transform.parent != Parent)
             {
-                item.transform.SetParent(Parent, worldPositionStays);
+                pooled.transform.SetParent(Parent, worldPositionStays);
             }
 
-            item.gameObject.SetActive(true);
+            pooled.gameObject.SetActive(true);
         }
 
         // ------------------------------------------------------------
@@ -633,13 +633,13 @@ namespace inonego.Xeri.Pool
         /// Released Component를 비활성화하고 Pool 부모에 배치합니다.
         /// </summary>
         // ------------------------------------------------------------
-        private void ApplyReleasedState(T item, bool worldPositionStays)
+        private void ApplyReleasedState(T pooled, bool worldPositionStays)
         {
-            item.gameObject.SetActive(false);
+            pooled.gameObject.SetActive(false);
 
-            if (item.transform.parent != Pool)
+            if (pooled.transform.parent != Pool)
             {
-                item.transform.SetParent(Pool, worldPositionStays);
+                pooled.transform.SetParent(Pool, worldPositionStays);
             }
         }
 
@@ -648,14 +648,14 @@ namespace inonego.Xeri.Pool
         /// 외부에서 전달된 Component와 현재 풀 소유권을 검증합니다.
         /// </summary>
         // ------------------------------------------------------------
-        private void ValidateIncoming(T item)
+        private void ValidateIncoming(T pooled)
         {
-            if (item == null)
+            if (pooled == null)
             {
-                throw new ArgumentNullException(nameof(item));
+                throw new ArgumentNullException(nameof(pooled));
             }
 
-            if (IsAcquired(item) || IsReleased(item))
+            if (IsAcquired(pooled) || IsReleased(pooled))
             {
                 throw new InvalidOperationException("이미 현재 풀에서 관리 중인 Component를 인수할 수 없습니다.");
             }

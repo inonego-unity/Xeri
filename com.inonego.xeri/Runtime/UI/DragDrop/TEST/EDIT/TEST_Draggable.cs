@@ -1,12 +1,12 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_Draggable.cs
-수정일 : 2026-09-17
+수정일 : 2026-12-06
 
 # 설명
-Core Draggable 드래그 생명주기 테스트.
+Core Draggable 드래그 단계 테스트.
 
 # 테스트 구성
- L: 드래그 lifecycle (Prepare/Begin/Drag/End/ForceEnd)
+ L: 드래그 단계 (Prepare/Begin/Drag/End/ForceEnd)
  M: 이동 가능 여부 (CanMove)
  I: 입력 ID 매칭
 ========================================================================= BLOCK_HEADER_END */

@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
-파일명 : XeriContextMenuItem.cs
-수정일 : 2026-11-23
+파일명 : XeriContextMenuNode.cs
+수정일 : 2026-12-06
 
 # 설명
 공용 컨텍스트 메뉴의 명령·라벨·구분선 항목을 불변 데이터로 표현한다.
@@ -28,7 +28,7 @@ namespace inonego.Xeri.UI
     /// 공용 컨텍스트 메뉴의 항목 정보.
     /// </summary>
     // ============================================================
-    public sealed class XeriContextMenuItem
+    public sealed class XeriContextMenuNode
     {
 
     #region 내부 타입
@@ -38,16 +38,16 @@ namespace inonego.Xeri.UI
         /// 메뉴에 표시할 항목의 종류.
         /// </summary>
         // ============================================================
-        internal enum ItemKind { Command, Label, Separator, Submenu }
+        internal enum NodeKind { Command, Label, Separator, Submenu }
 
     #endregion
 
     #region 필드 및 속성
 
         private const char pathSeparator = '/';
-        private static readonly IReadOnlyList<XeriContextMenuItem> noChildren = Array.Empty<XeriContextMenuItem>();
+        private static readonly IReadOnlyList<XeriContextMenuNode> noChildren = Array.Empty<XeriContextMenuNode>();
 
-        internal ItemKind Kind { get; }
+        internal NodeKind Kind { get; }
 
         // ------------------------------------------------------------
         /// <summary>
@@ -67,8 +67,8 @@ namespace inonego.Xeri.UI
         internal bool IsChecked { get; }
         internal Texture2D Icon { get; }
         internal Action Execute { get; }
-        internal IReadOnlyList<XeriContextMenuItem> Children => children ?? noChildren;
-        private readonly List<XeriContextMenuItem> children;
+        internal IReadOnlyList<XeriContextMenuNode> Children => children ?? noChildren;
+        private readonly List<XeriContextMenuNode> children;
 
     #endregion
 
@@ -80,9 +80,9 @@ namespace inonego.Xeri.UI
         /// <br/> 항목은 팩토리와 트리 풀이에서만 만든다.
         /// </summary>
         // ------------------------------------------------------------
-        private XeriContextMenuItem
+        private XeriContextMenuNode
         (
-            ItemKind kind,
+            NodeKind kind,
             IReadOnlyList<string> parentPath,
             string text,
             string shortcut = null,
@@ -100,7 +100,7 @@ namespace inonego.Xeri.UI
             Execute = execute;
             IsChecked = isChecked;
             Icon = icon;
-            children = kind == ItemKind.Submenu ? new List<XeriContextMenuItem>() : null;
+            children = kind == NodeKind.Submenu ? new List<XeriContextMenuNode>() : null;
         }
 
         // ------------------------------------------------------------
@@ -110,7 +110,7 @@ namespace inonego.Xeri.UI
         /// <br/> 예: "키 자동 채우기/추가".
         /// </summary>
         // ------------------------------------------------------------
-        public static XeriContextMenuItem Command
+        public static XeriContextMenuNode Command
         (
             string path, Action execute, bool enabled = true,
             string shortcut = null, bool isChecked = false, Texture2D icon = null
@@ -126,7 +126,7 @@ namespace inonego.Xeri.UI
         /// <br/> 셀 선택지처럼 호스트가 정한 글자를 메뉴에 놓을 때 쓴다. 예: { "형식", "N/A" }.
         /// </summary>
         // --------------------------------------------------------------------------------
-        public static XeriContextMenuItem Command
+        public static XeriContextMenuNode Command
         (
             IReadOnlyList<string> path, Action execute, bool enabled = true,
             string shortcut = null, bool isChecked = false, Texture2D icon = null
@@ -137,7 +137,7 @@ namespace inonego.Xeri.UI
                 throw new ArgumentNullException(nameof(execute));
             }
 
-            return FromPath(ItemKind.Command, path, shortcut, enabled, execute, isChecked, icon);
+            return FromPath(NodeKind.Command, path, shortcut, enabled, execute, isChecked, icon);
         }
 
         // ------------------------------------------------------------
@@ -145,9 +145,9 @@ namespace inonego.Xeri.UI
         /// 선택할 수 없는 텍스트 항목을 만든다. 경로 규칙은 Command와 같다.
         /// </summary>
         // ------------------------------------------------------------
-        public static XeriContextMenuItem Label(string path)
+        public static XeriContextMenuNode Label(string path)
         {
-            return FromPath(ItemKind.Label, SplitPath(path, nameof(path)), null, false, null, false, null);
+            return FromPath(NodeKind.Label, SplitPath(path, nameof(path)), null, false, null, false, null);
         }
 
         // ----------------------------------------------------------------------
@@ -157,12 +157,12 @@ namespace inonego.Xeri.UI
         /// <br/> 예: "키 자동 채우기".
         /// </summary>
         // ----------------------------------------------------------------------
-        public static XeriContextMenuItem Separator(string parentPath = null)
+        public static XeriContextMenuNode Separator(string parentPath = null)
         {
             var parents = string.IsNullOrEmpty(parentPath)
                 ? Array.Empty<string>()
                 : SplitPath(parentPath, nameof(parentPath));
-            return new XeriContextMenuItem(ItemKind.Separator, parents, null);
+            return new XeriContextMenuNode(NodeKind.Separator, parents, null);
         }
 
         // ------------------------------------------------------------
@@ -195,9 +195,9 @@ namespace inonego.Xeri.UI
         /// <br/> 하위 메뉴 조각은 비어 있을 수 없고, 이름은 그대로 쓰므로 빈 글자도 허용한다.
         /// </summary>
         // --------------------------------------------------------------------------------
-        private static XeriContextMenuItem FromPath
+        private static XeriContextMenuNode FromPath
         (
-            ItemKind kind, IReadOnlyList<string> path, string shortcut,
+            NodeKind kind, IReadOnlyList<string> path, string shortcut,
             bool enabled, Action execute, bool isChecked, Texture2D icon
         )
         {
@@ -224,7 +224,7 @@ namespace inonego.Xeri.UI
 
             var text = path[parents.Length]
                 ?? throw new ArgumentException("메뉴 이름은 null일 수 없습니다.", nameof(path));
-            return new XeriContextMenuItem(kind, parents, text, shortcut, enabled, execute, isChecked, icon);
+            return new XeriContextMenuNode(kind, parents, text, shortcut, enabled, execute, isChecked, icon);
         }
 
     #endregion
@@ -238,37 +238,37 @@ namespace inonego.Xeri.UI
         /// <br/> 입력 항목은 바꾸지 않으므로 같은 목록을 다시 열어도 된다.
         /// </summary>
         // ----------------------------------------------------------------------
-        internal static IReadOnlyList<XeriContextMenuItem> Resolve(IEnumerable<XeriContextMenuItem> items)
+        internal static IReadOnlyList<XeriContextMenuNode> Resolve(IEnumerable<XeriContextMenuNode> nodes)
         {
-            if (items == null)
+            if (nodes == null)
             {
-                throw new ArgumentNullException(nameof(items));
+                throw new ArgumentNullException(nameof(nodes));
             }
 
-            var root = new List<XeriContextMenuItem>();
-            foreach (var item in items)
+            var root = new List<XeriContextMenuNode>();
+            foreach (var node in nodes)
             {
-                if (item == null)
+                if (node == null)
                 {
-                    throw new ArgumentException("메뉴 항목은 null일 수 없습니다.", nameof(items));
+                    throw new ArgumentException("메뉴 항목은 null일 수 없습니다.", nameof(nodes));
                 }
 
                 // 부모 경로를 따라 하위 메뉴를 찾거나 첫 등장 위치에 만든다.
                 var level = root;
-                foreach (var segment in item.ParentPath)
+                foreach (var segment in node.ParentPath)
                 {
                     level = FindOrCreateSubmenu(level, segment).children;
                 }
 
-                if (item.Kind != ItemKind.Separator && Find(level, item.Text)?.Kind == ItemKind.Submenu)
+                if (node.Kind != NodeKind.Separator && Find(level, node.Text)?.Kind == NodeKind.Submenu)
                 {
                     throw new InvalidOperationException
                     (
-                        $"\"{item.Text}\"는 하위 메뉴 경로이면서 {item.Kind} 이름으로도 사용됩니다."
+                        $"\"{node.Text}\"는 하위 메뉴 경로이면서 {node.Kind} 이름으로도 사용됩니다."
                     );
                 }
 
-                level.Add(item);
+                level.Add(node);
             }
 
             Normalize(root);
@@ -280,17 +280,17 @@ namespace inonego.Xeri.UI
         /// 단계에서 이름이 같은 하위 메뉴를 찾고 없으면 현재 위치에 만든다.
         /// </summary>
         // ------------------------------------------------------------
-        private static XeriContextMenuItem FindOrCreateSubmenu(List<XeriContextMenuItem> level, string text)
+        private static XeriContextMenuNode FindOrCreateSubmenu(List<XeriContextMenuNode> level, string text)
         {
             var existing = Find(level, text);
             if (existing == null)
             {
-                var created = new XeriContextMenuItem(ItemKind.Submenu, Array.Empty<string>(), text);
+                var created = new XeriContextMenuNode(NodeKind.Submenu, Array.Empty<string>(), text);
                 level.Add(created);
                 return created;
             }
 
-            if (existing.Kind != ItemKind.Submenu)
+            if (existing.Kind != NodeKind.Submenu)
             {
                 throw new InvalidOperationException
                 (
@@ -307,13 +307,13 @@ namespace inonego.Xeri.UI
         /// <br/> 구분선은 이름이 없으므로 건너뛴다.
         /// </summary>
         // ------------------------------------------------------------
-        private static XeriContextMenuItem Find(List<XeriContextMenuItem> level, string text)
+        private static XeriContextMenuNode Find(List<XeriContextMenuNode> level, string text)
         {
-            foreach (var item in level)
+            foreach (var node in level)
             {
-                if (item.Kind != ItemKind.Separator && string.Equals(item.Text, text, StringComparison.Ordinal))
+                if (node.Kind != NodeKind.Separator && string.Equals(node.Text, text, StringComparison.Ordinal))
                 {
-                    return item;
+                    return node;
                 }
             }
 
@@ -325,35 +325,35 @@ namespace inonego.Xeri.UI
         /// 각 단계의 맨 앞·맨 뒤·연속 구분선을 제거한다.
         /// </summary>
         // ------------------------------------------------------------
-        private static void Normalize(List<XeriContextMenuItem> level)
+        private static void Normalize(List<XeriContextMenuNode> level)
         {
             // 앞쪽부터 훑으며 맨 앞이나 직전이 구분선인 구분선을 건너뛴다.
             var write = 0;
             for (var read = 0; read < level.Count; read++)
             {
-                var item = level[read];
-                if (item.Kind == ItemKind.Separator
-                    && (write == 0 || level[write - 1].Kind == ItemKind.Separator))
+                var node = level[read];
+                if (node.Kind == NodeKind.Separator
+                    && (write == 0 || level[write - 1].Kind == NodeKind.Separator))
                 {
                     continue;
                 }
 
-                level[write++] = item;
+                level[write++] = node;
             }
 
             // 맨 뒤에 남은 구분선을 걷어낸다.
-            while (write > 0 && level[write - 1].Kind == ItemKind.Separator)
+            while (write > 0 && level[write - 1].Kind == NodeKind.Separator)
             {
                 write--;
             }
 
             level.RemoveRange(write, level.Count - write);
 
-            foreach (var item in level)
+            foreach (var node in level)
             {
-                if (item.Kind == ItemKind.Submenu)
+                if (node.Kind == NodeKind.Submenu)
                 {
-                    Normalize(item.children);
+                    Normalize(node.children);
                 }
             }
         }

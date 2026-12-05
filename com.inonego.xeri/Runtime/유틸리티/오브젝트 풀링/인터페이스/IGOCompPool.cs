@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : IGOCompPool.cs
-수정일 : 2026-07-28
+수정일 : 2026-12-06
 
 # 설명
 게임 오브젝트를 생성하는 오브젝트 풀링을 위한 인터페이스.
@@ -91,14 +91,14 @@ namespace inonego.Xeri.Pool
         /// 풀에 컴포넌트를 반환합니다.
         /// </summary>
         // ------------------------------------------------------------
-        public void Release(T item, bool pushToReleased, bool worldPositionStays);
+        public void Release(T pooled, bool pushToReleased, bool worldPositionStays);
 
         // ------------------------------------------------------------
         /// <summary>
         /// 풀에 이미 존재하는 아이템을 추가합니다.
         /// </summary>
         // ------------------------------------------------------------
-        public void PushToReleased(T item, bool worldPositionStays);
+        public void PushToReleased(T pooled, bool worldPositionStays);
 
         // ----------------------------------------------------------------------
         /// <summary>
@@ -106,7 +106,7 @@ namespace inonego.Xeri.Pool
         /// <br/> 대상이 인계를 거절하면 원본 풀의 활성 상태와 소유권을 복원합니다.
         /// </summary>
         // ----------------------------------------------------------------------
-        public void MoveAcquiredOneTo(IPool<T> other, T item, bool worldPositionStays);
+        public void MoveAcquiredOneTo(IPool<T> other, T pooled, bool worldPositionStays);
 
         // ----------------------------------------------------------------------
         /// <summary>

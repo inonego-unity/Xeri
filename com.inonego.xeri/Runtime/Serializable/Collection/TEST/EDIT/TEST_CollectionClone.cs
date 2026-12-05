@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_CollectionClone.cs
-수정일 : 2026-11-24
+수정일 : 2026-12-06
 
 # 설명
 Serialized Collection의 CloneFrom 계약(요소 복제 규칙, 재사용, 실패 시 대상 불변)을 검증한다.
@@ -52,26 +52,26 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         /// </summary>
         // ============================================================
         [Serializable]
-        private sealed class CloneItem : IDeepCloneable<CloneItem>
+        private sealed class CloneDummy : IDeepCloneable<CloneDummy>
         {
             internal string Name;
             internal int Count;
             internal int CloneFromCalls;
 
-            internal CloneItem()
+            internal CloneDummy()
             {
                 // NONE
             }
 
-            internal CloneItem(string name, int count)
+            internal CloneDummy(string name, int count)
             {
                 Name = name;
                 Count = count;
             }
 
-            CloneItem IDeepCloneable<CloneItem>.@new() => new();
+            CloneDummy IDeepCloneable<CloneDummy>.@new() => new();
 
-            void IDeepCloneableFrom<CloneItem>.CloneFrom(CloneItem source)
+            void IDeepCloneableFrom<CloneDummy>.CloneFrom(CloneDummy source)
             {
                 Name = source.Name;
                 Count = source.Count;
@@ -85,11 +85,11 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         /// </summary>
         // ============================================================
         [Serializable]
-        private sealed class PlainItem
+        private sealed class PlainDummy
         {
             internal string Name;
 
-            internal PlainItem(string name)
+            internal PlainDummy(string name)
             {
                 Name = name;
             }
@@ -101,20 +101,20 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         /// </summary>
         // ============================================================
         [Serializable]
-        private sealed class FailItem : IDeepCloneable<FailItem>
+        private sealed class FailDummy : IDeepCloneable<FailDummy>
         {
             internal string Name;
             internal bool Fail;
 
-            internal FailItem(string name, bool fail = false)
+            internal FailDummy(string name, bool fail = false)
             {
                 Name = name;
                 Fail = fail;
             }
 
-            FailItem IDeepCloneable<FailItem>.@new() => new(string.Empty);
+            FailDummy IDeepCloneable<FailDummy>.@new() => new(string.Empty);
 
-            void IDeepCloneableFrom<FailItem>.CloneFrom(FailItem source)
+            void IDeepCloneableFrom<FailDummy>.CloneFrom(FailDummy source)
             {
                 if (Fail)
                 {
@@ -160,7 +160,7 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         /// 키 있는 파생 컬렉션과의 복제를 확인하기 위한 컬렉션.
         /// </summary>
         // ============================================================
-        private sealed class DerivedKeyedOrdered : XOrdered<int, string, CloneItem>
+        private sealed class DerivedKeyedOrdered : XOrdered<int, string, CloneDummy>
         {
             // NONE
         }
@@ -170,7 +170,7 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         /// 키 없는 파생 컬렉션과의 복제를 확인하기 위한 컬렉션.
         /// </summary>
         // ============================================================
-        private sealed class DerivedUnkeyedOrdered : XOrdered<int, CloneItem>
+        private sealed class DerivedUnkeyedOrdered : XOrdered<int, CloneDummy>
         {
             // NONE
         }
@@ -197,16 +197,16 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키없음_같은구성_제자리복사()
         {
-            var a = new CloneItem("a", 1);
-            var b = new CloneItem("b", 2);
-            var target = new XOrdered<int, CloneItem>();
+            var a = new CloneDummy("a", 1);
+            var b = new CloneDummy("b", 2);
+            var target = new XOrdered<int, CloneDummy>();
 
             target.Add(0, a);
             target.Add(1, b);
 
-            var source = new XOrdered<int, CloneItem>();
-            var sourceA = new CloneItem("A", 10);
-            var sourceB = new CloneItem("B", 20);
+            var source = new XOrdered<int, CloneDummy>();
+            var sourceA = new CloneDummy("A", 10);
+            var sourceB = new CloneDummy("B", 20);
 
             source.Add(0, sourceA);
             source.Add(1, sourceB);
@@ -237,15 +237,15 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키없음_순서유지_값복제()
         {
-            var source = new XOrdered<int, CloneItem>();
+            var source = new XOrdered<int, CloneDummy>();
 
-            source.Add(0, new CloneItem("first", 1));
-            source.Add(0, new CloneItem("second", 2));
-            source.Add(1, new CloneItem("third", 3));
+            source.Add(0, new CloneDummy("first", 1));
+            source.Add(0, new CloneDummy("second", 2));
+            source.Add(1, new CloneDummy("third", 3));
 
-            var target = new XOrdered<int, CloneItem>();
+            var target = new XOrdered<int, CloneDummy>();
 
-            target.Add(9, new CloneItem("old", 0));
+            target.Add(9, new CloneDummy("old", 0));
             target.CloneFrom(source);
 
             Assert.AreEqual(3, target.Count);
@@ -264,18 +264,18 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키없음_구성다르면_위치재사용과_복제()
         {
-            var first = new CloneItem("a", 1);
-            var second = new CloneItem("x", 9);
-            var target = new XOrdered<int, CloneItem>();
+            var first = new CloneDummy("a", 1);
+            var second = new CloneDummy("x", 9);
+            var target = new XOrdered<int, CloneDummy>();
 
             target.Add(5, first);
             target.Add(6, second);
 
-            var source = new XOrdered<int, CloneItem>();
-            var sourceC = new CloneItem("C", 30);
+            var source = new XOrdered<int, CloneDummy>();
+            var sourceC = new CloneDummy("C", 30);
 
-            source.Add(0, new CloneItem("A", 10));
-            source.Add(1, new CloneItem("B", 20));
+            source.Add(0, new CloneDummy("A", 10));
+            source.Add(1, new CloneDummy("B", 20));
             source.Add(2, sourceC);
 
             var counter = new HookCounter();
@@ -308,13 +308,13 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키없음_source공유인스턴스_재사용안함()
         {
-            var shared = new CloneItem("shared", 1);
-            var target = new XOrdered<int, CloneItem>();
-            var source = new XOrdered<int, CloneItem>();
+            var shared = new CloneDummy("shared", 1);
+            var target = new XOrdered<int, CloneDummy>();
+            var source = new XOrdered<int, CloneDummy>();
 
             target.Add(0, shared);
             source.Add(0, shared);
-            source.Add(1, new CloneItem("other", 2));
+            source.Add(1, new CloneDummy("other", 2));
 
             target.CloneFrom(source);
 
@@ -331,16 +331,16 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키없음_공유인스턴스_한번만재사용()
         {
-            var shared = new CloneItem("shared", 0);
-            var target = new XOrdered<int, CloneItem>();
+            var shared = new CloneDummy("shared", 0);
+            var target = new XOrdered<int, CloneDummy>();
 
             target.Add(0, shared);
             target.Add(1, shared);
 
-            var source = new XOrdered<int, CloneItem>();
+            var source = new XOrdered<int, CloneDummy>();
 
-            source.Add(0, new CloneItem("A", 1));
-            source.Add(1, new CloneItem("B", 2));
+            source.Add(0, new CloneDummy("A", 1));
+            source.Add(1, new CloneDummy("B", 2));
 
             target.CloneFrom(source);
 
@@ -362,12 +362,12 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키없음_복제불가요소_예외_대상불변()
         {
-            var source = new XOrdered<int, PlainItem>();
+            var source = new XOrdered<int, PlainDummy>();
 
-            source.Add(0, new PlainItem("x"));
+            source.Add(0, new PlainDummy("x"));
 
-            var keep = new PlainItem("keep");
-            var target = new XOrdered<int, PlainItem>();
+            var keep = new PlainDummy("keep");
+            var target = new XOrdered<int, PlainDummy>();
 
             target.Add(0, keep);
 
@@ -385,10 +385,10 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키없음_준비실패시_훅미호출()
         {
-            var target = new XOrdered<int, PlainItem>();
-            var source = new XOrdered<int, PlainItem>();
+            var target = new XOrdered<int, PlainDummy>();
+            var source = new XOrdered<int, PlainDummy>();
 
-            source.Add(0, new PlainItem("x"));
+            source.Add(0, new PlainDummy("x"));
 
             var counter = new HookCounter();
 
@@ -405,18 +405,18 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키없음_null값_보존()
         {
-            var source = new XOrdered<int, CloneItem>();
+            var source = new XOrdered<int, CloneDummy>();
 
             source.Add(0, null);
-            source.Add(1, new CloneItem("item", 1));
+            source.Add(1, new CloneDummy("dummy", 1));
 
-            var target = new XOrdered<int, CloneItem>();
+            var target = new XOrdered<int, CloneDummy>();
 
             target.CloneFrom(source);
 
             Assert.AreEqual(2, target.Count);
             Assert.IsNull(target[0].Value);
-            Assert.AreEqual("item", target[1].Value.Name);
+            Assert.AreEqual("dummy", target[1].Value.Name);
         }
 
         // ------------------------------------------------------------
@@ -427,9 +427,9 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키없음_거절조건과_자기복제()
         {
-            var ordered = new XOrdered<int, CloneItem>();
+            var ordered = new XOrdered<int, CloneDummy>();
 
-            ordered.Add(0, new CloneItem("a", 1));
+            ordered.Add(0, new CloneDummy("a", 1));
 
             Assert.Throws<ArgumentNullException>(() => ordered.CloneFrom(null));
 
@@ -451,18 +451,18 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키없음_재구성중복사실패_나머지진행_구성맞춤()
         {
-            var failing = new FailItem("old-0", true);
-            var healthy = new FailItem("old-1");
-            var target = new XOrdered<int, FailItem>();
+            var failing = new FailDummy("old-0", true);
+            var healthy = new FailDummy("old-1");
+            var target = new XOrdered<int, FailDummy>();
 
             target.Add(5, failing);
             target.Add(6, healthy);
 
-            var source = new XOrdered<int, FailItem>();
+            var source = new XOrdered<int, FailDummy>();
 
-            source.Add(0, new FailItem("A"));
-            source.Add(1, new FailItem("B"));
-            source.Add(2, new FailItem("C"));
+            source.Add(0, new FailDummy("A"));
+            source.Add(1, new FailDummy("B"));
+            source.Add(2, new FailDummy("C"));
 
             var counter = new HookCounter();
 
@@ -488,17 +488,17 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키없음_제자리복사실패_나머지진행_여럿이면Aggregate()
         {
-            var failing = new FailItem("old-0", true);
-            var healthy = new FailItem("old-1");
-            var target = new XOrdered<int, FailItem>();
+            var failing = new FailDummy("old-0", true);
+            var healthy = new FailDummy("old-1");
+            var target = new XOrdered<int, FailDummy>();
 
             target.Add(0, failing);
             target.Add(1, healthy);
 
-            var source = new XOrdered<int, FailItem>();
+            var source = new XOrdered<int, FailDummy>();
 
-            source.Add(0, new FailItem("A"));
-            source.Add(1, new FailItem("B"));
+            source.Add(0, new FailDummy("A"));
+            source.Add(1, new FailDummy("B"));
 
             Assert.Throws<InvalidOperationException>(() => target.CloneFrom(source));
 
@@ -526,18 +526,18 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키없음_많은항목_재구성_재사용()
         {
-            var target = new XOrdered<int, CloneItem>();
-            var source = new XOrdered<int, CloneItem>();
-            var keep = new CloneItem("keep", 0);
+            var target = new XOrdered<int, CloneDummy>();
+            var source = new XOrdered<int, CloneDummy>();
+            var keep = new CloneDummy("keep", 0);
 
             for (var number = 0; number < 12; number++)
             {
-                target.Add(number, number == 5 ? keep : new CloneItem($"old-{number}", number));
+                target.Add(number, number == 5 ? keep : new CloneDummy($"old-{number}", number));
             }
 
             for (var number = 0; number < 14; number++)
             {
-                source.Add(number, new CloneItem($"new-{number}", number * 10));
+                source.Add(number, new CloneDummy($"new-{number}", number * 10));
             }
 
             target.CloneFrom(source);
@@ -562,9 +562,9 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키없음_파생타입과도_복제()
         {
-            var source = new XOrdered<int, CloneItem>();
+            var source = new XOrdered<int, CloneDummy>();
 
-            source.Add(0, new CloneItem("a", 1));
+            source.Add(0, new CloneDummy("a", 1));
 
             var derived = new DerivedUnkeyedOrdered();
 
@@ -573,7 +573,7 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
             Assert.AreEqual(1, derived.Count);
             Assert.AreEqual("a", derived[0].Value.Name);
 
-            var back = new XOrdered<int, CloneItem>();
+            var back = new XOrdered<int, CloneDummy>();
 
             back.CloneFrom(derived);
 
@@ -589,10 +589,10 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키없음_Clone_독립복사본()
         {
-            var source = new XOrdered<int, CloneItem>();
+            var source = new XOrdered<int, CloneDummy>();
 
-            source.Add(2, new CloneItem("late", 2));
-            source.Add(1, new CloneItem("early", 1));
+            source.Add(2, new CloneDummy("late", 2));
+            source.Add(1, new CloneDummy("early", 1));
 
             var clone = source.Clone();
 
@@ -618,16 +618,16 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키있음_같은구성_제자리복사()
         {
-            var a = new CloneItem("a", 1);
-            var b = new CloneItem("b", 2);
-            var target = new XOrdered<int, string, CloneItem>();
+            var a = new CloneDummy("a", 1);
+            var b = new CloneDummy("b", 2);
+            var target = new XOrdered<int, string, CloneDummy>();
 
             target.Add(0, "a", a);
             target.Add(1, "b", b);
 
-            var source = new XOrdered<int, string, CloneItem>();
-            var sourceA = new CloneItem("A", 10);
-            var sourceB = new CloneItem("B", 20);
+            var source = new XOrdered<int, string, CloneDummy>();
+            var sourceA = new CloneDummy("A", 10);
+            var sourceB = new CloneDummy("B", 20);
 
             source.Add(0, "a", sourceA);
             source.Add(1, "b", sourceB);
@@ -658,16 +658,16 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키있음_구성다르면_재사용과_복제()
         {
-            var a = new CloneItem("a", 1);
-            var removed = new CloneItem("x", 9);
-            var target = new XOrdered<int, string, CloneItem>();
+            var a = new CloneDummy("a", 1);
+            var removed = new CloneDummy("x", 9);
+            var target = new XOrdered<int, string, CloneDummy>();
 
             target.Add(5, "a", a);
             target.Add(6, "x", removed);
 
-            var source = new XOrdered<int, string, CloneItem>();
-            var sourceA = new CloneItem("A", 10);
-            var sourceB = new CloneItem("B", 20);
+            var source = new XOrdered<int, string, CloneDummy>();
+            var sourceA = new CloneDummy("A", 10);
+            var sourceB = new CloneDummy("B", 20);
 
             source.Add(0, "a", sourceA);
             source.Add(1, "b", sourceB);
@@ -701,13 +701,13 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키있음_source공유인스턴스_재사용안함()
         {
-            var shared = new CloneItem("shared", 1);
-            var target = new XOrdered<int, string, CloneItem>();
-            var source = new XOrdered<int, string, CloneItem>();
+            var shared = new CloneDummy("shared", 1);
+            var target = new XOrdered<int, string, CloneDummy>();
+            var source = new XOrdered<int, string, CloneDummy>();
 
             target.Add(0, "k", shared);
             source.Add(0, "k", shared);
-            source.Add(1, "other", new CloneItem("other", 2));
+            source.Add(1, "other", new CloneDummy("other", 2));
 
             target.CloneFrom(source);
 
@@ -724,16 +724,16 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키있음_공유인스턴스_한번만재사용()
         {
-            var shared = new CloneItem("shared", 0);
-            var target = new XOrdered<int, string, CloneItem>();
+            var shared = new CloneDummy("shared", 0);
+            var target = new XOrdered<int, string, CloneDummy>();
 
             target.Add(0, "a", shared);
             target.Add(1, "b", shared);
 
-            var source = new XOrdered<int, string, CloneItem>();
+            var source = new XOrdered<int, string, CloneDummy>();
 
-            source.Add(0, "a", new CloneItem("A", 1));
-            source.Add(1, "b", new CloneItem("B", 2));
+            source.Add(0, "a", new CloneDummy("A", 1));
+            source.Add(1, "b", new CloneDummy("B", 2));
 
             target.CloneFrom(source);
 
@@ -755,14 +755,14 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키있음_복제불가요소_예외_대상불변()
         {
-            var keep = new PlainItem("keep");
-            var target = new XOrdered<int, string, PlainItem>();
+            var keep = new PlainDummy("keep");
+            var target = new XOrdered<int, string, PlainDummy>();
 
             target.Add(0, "keep", keep);
 
-            var source = new XOrdered<int, string, PlainItem>();
+            var source = new XOrdered<int, string, PlainDummy>();
 
-            source.Add(0, "x", new PlainItem("x"));
+            source.Add(0, "x", new PlainDummy("x"));
 
             Assert.Throws<InvalidOperationException>(() => target.CloneFrom(source));
 
@@ -779,10 +779,10 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키있음_준비실패시_훅미호출()
         {
-            var target = new XOrdered<int, string, PlainItem>();
-            var source = new XOrdered<int, string, PlainItem>();
+            var target = new XOrdered<int, string, PlainDummy>();
+            var source = new XOrdered<int, string, PlainDummy>();
 
-            source.Add(0, "x", new PlainItem("x"));
+            source.Add(0, "x", new PlainDummy("x"));
 
             var counter = new HookCounter();
 
@@ -799,18 +799,18 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키있음_null값_보존()
         {
-            var source = new XOrdered<int, string, CloneItem>();
+            var source = new XOrdered<int, string, CloneDummy>();
 
             source.Add(0, "empty", null);
-            source.Add(1, "item", new CloneItem("item", 1));
+            source.Add(1, "dummy", new CloneDummy("dummy", 1));
 
-            var target = new XOrdered<int, string, CloneItem>();
+            var target = new XOrdered<int, string, CloneDummy>();
 
             target.CloneFrom(source);
 
             Assert.AreEqual(2, target.Count);
             Assert.IsNull(target[0].Value);
-            Assert.AreEqual("item", target[1].Value.Name);
+            Assert.AreEqual("dummy", target[1].Value.Name);
         }
 
         // ------------------------------------------------------------
@@ -821,9 +821,9 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키있음_거절조건과_자기복제()
         {
-            var ordered = new XOrdered<int, string, CloneItem>();
+            var ordered = new XOrdered<int, string, CloneDummy>();
 
-            ordered.Add(0, "a", new CloneItem("a", 1));
+            ordered.Add(0, "a", new CloneDummy("a", 1));
 
             Assert.Throws<ArgumentNullException>(() => ordered.CloneFrom(null));
 
@@ -845,19 +845,19 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키있음_재구성중복사실패_나머지진행_구성맞춤()
         {
-            var failing = new FailItem("old-a", true);
-            var healthy = new FailItem("old-b");
-            var target = new XOrdered<int, string, FailItem>();
+            var failing = new FailDummy("old-a", true);
+            var healthy = new FailDummy("old-b");
+            var target = new XOrdered<int, string, FailDummy>();
 
             target.Add(5, "a", failing);
             target.Add(6, "b", healthy);
-            target.Add(7, "gone", new FailItem("gone"));
+            target.Add(7, "gone", new FailDummy("gone"));
 
-            var source = new XOrdered<int, string, FailItem>();
+            var source = new XOrdered<int, string, FailDummy>();
 
-            source.Add(0, "a", new FailItem("A"));
-            source.Add(1, "b", new FailItem("B"));
-            source.Add(2, "c", new FailItem("C"));
+            source.Add(0, "a", new FailDummy("A"));
+            source.Add(1, "b", new FailDummy("B"));
+            source.Add(2, "c", new FailDummy("C"));
 
             var counter = new HookCounter();
 
@@ -884,17 +884,17 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키있음_제자리복사실패_나머지진행_여럿이면Aggregate()
         {
-            var failing = new FailItem("old-a", true);
-            var healthy = new FailItem("old-b");
-            var target = new XOrdered<int, string, FailItem>();
+            var failing = new FailDummy("old-a", true);
+            var healthy = new FailDummy("old-b");
+            var target = new XOrdered<int, string, FailDummy>();
 
             target.Add(0, "a", failing);
             target.Add(1, "b", healthy);
 
-            var source = new XOrdered<int, string, FailItem>();
+            var source = new XOrdered<int, string, FailDummy>();
 
-            source.Add(0, "a", new FailItem("A"));
-            source.Add(1, "b", new FailItem("B"));
+            source.Add(0, "a", new FailDummy("A"));
+            source.Add(1, "b", new FailDummy("B"));
 
             Assert.Throws<InvalidOperationException>(() => target.CloneFrom(source));
 
@@ -922,18 +922,18 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키있음_많은항목_재구성_재사용()
         {
-            var target = new XOrdered<int, string, CloneItem>();
-            var source = new XOrdered<int, string, CloneItem>();
-            var keep = new CloneItem("keep", 0);
+            var target = new XOrdered<int, string, CloneDummy>();
+            var source = new XOrdered<int, string, CloneDummy>();
+            var keep = new CloneDummy("keep", 0);
 
             for (var number = 0; number < 12; number++)
             {
-                target.Add(number, $"key-{number}", number == 5 ? keep : new CloneItem($"old-{number}", number));
+                target.Add(number, $"key-{number}", number == 5 ? keep : new CloneDummy($"old-{number}", number));
             }
 
             for (var number = 0; number < 14; number++)
             {
-                source.Add(number, $"key-{number}", new CloneItem($"new-{number}", number * 10));
+                source.Add(number, $"key-{number}", new CloneDummy($"new-{number}", number * 10));
             }
 
             target.CloneFrom(source);
@@ -960,9 +960,9 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키있음_파생타입과도_복제()
         {
-            var source = new XOrdered<int, string, CloneItem>();
+            var source = new XOrdered<int, string, CloneDummy>();
 
-            source.Add(0, "a", new CloneItem("a", 1));
+            source.Add(0, "a", new CloneDummy("a", 1));
 
             var derived = new DerivedKeyedOrdered();
 
@@ -971,7 +971,7 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
             Assert.AreEqual(1, derived.Count);
             Assert.AreEqual("a", derived[0].Key);
 
-            var back = new XOrdered<int, string, CloneItem>();
+            var back = new XOrdered<int, string, CloneDummy>();
 
             back.CloneFrom(derived);
 
@@ -987,10 +987,10 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키있음_Clone_독립복사본()
         {
-            var source = new XOrdered<int, string, CloneItem>();
+            var source = new XOrdered<int, string, CloneDummy>();
 
-            source.Add(2, "late", new CloneItem("late", 2));
-            source.Add(1, "early", new CloneItem("early", 1));
+            source.Add(2, "late", new CloneDummy("late", 2));
+            source.Add(1, "early", new CloneDummy("early", 1));
 
             var clone = source.Clone();
 
@@ -1046,16 +1046,16 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XDictionary_참조값_재사용과_복제()
         {
-            var keep = new CloneItem("keep", 1);
-            var gone = new CloneItem("gone", 2);
-            var target = new XDictionary_VR<string, CloneItem>();
+            var keep = new CloneDummy("keep", 1);
+            var gone = new CloneDummy("gone", 2);
+            var target = new XDictionary_VR<string, CloneDummy>();
 
             target["a"] = keep;
             target["x"] = gone;
 
-            var source = new XDictionary_VR<string, CloneItem>();
-            var sourceA = new CloneItem("A", 10);
-            var sourceB = new CloneItem("B", 20);
+            var source = new XDictionary_VR<string, CloneDummy>();
+            var sourceA = new CloneDummy("A", 10);
+            var sourceB = new CloneDummy("B", 20);
 
             source["a"] = sourceA;
             source["b"] = sourceB;
@@ -1084,12 +1084,12 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XDictionary_source공유인스턴스_재사용안함()
         {
-            var shared = new CloneItem("shared", 1);
-            var target = new XDictionary_VR<string, CloneItem>();
-            var source = new XDictionary_VR<string, CloneItem>();
+            var shared = new CloneDummy("shared", 1);
+            var target = new XDictionary_VR<string, CloneDummy>();
+            var source = new XDictionary_VR<string, CloneDummy>();
 
             target["a"] = shared;
-            source["a"] = new CloneItem("A", 10);
+            source["a"] = new CloneDummy("A", 10);
             source["z"] = shared;
 
             target.CloneFrom(source);
@@ -1108,14 +1108,14 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XDictionary_복제불가값_대상불변()
         {
-            var keep = new PlainItem("keep");
-            var target = new XDictionary_VR<string, PlainItem>();
+            var keep = new PlainDummy("keep");
+            var target = new XDictionary_VR<string, PlainDummy>();
 
             target["keep"] = keep;
 
-            var source = new XDictionary_VR<string, PlainItem>();
+            var source = new XDictionary_VR<string, PlainDummy>();
 
-            source["x"] = new PlainItem("x");
+            source["x"] = new PlainDummy("x");
 
             Assert.Throws<InvalidOperationException>(() => target.CloneFrom(source));
 
@@ -1131,13 +1131,13 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XDictionary_공유인스턴스_각각복제()
         {
-            var shared = new CloneItem("shared", 1);
-            var source = new XDictionary_VR<string, CloneItem>();
+            var shared = new CloneDummy("shared", 1);
+            var source = new XDictionary_VR<string, CloneDummy>();
 
             source["a"] = shared;
             source["b"] = shared;
 
-            var target = new XDictionary_VR<string, CloneItem>();
+            var target = new XDictionary_VR<string, CloneDummy>();
 
             target.CloneFrom(source);
 
@@ -1232,23 +1232,23 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XHashSet_참조요소_복제와_실패()
         {
-            var source = new XHashSet_R<CloneItem>();
-            var item = new CloneItem("item", 1);
+            var source = new XHashSet_R<CloneDummy>();
+            var dummy = new CloneDummy("dummy", 1);
 
-            source.Add(item);
+            source.Add(dummy);
 
-            var target = new XHashSet_R<CloneItem>();
+            var target = new XHashSet_R<CloneDummy>();
 
             target.CloneFrom(source);
 
             Assert.AreEqual(1, target.Count);
-            Assert.IsFalse(target.Contains(item));
+            Assert.IsFalse(target.Contains(dummy));
 
-            var plain = new XHashSet_R<PlainItem>();
-            var keep = new PlainItem("keep");
-            var plainTarget = new XHashSet_R<PlainItem>();
+            var plain = new XHashSet_R<PlainDummy>();
+            var keep = new PlainDummy("keep");
+            var plainTarget = new XHashSet_R<PlainDummy>();
 
-            plain.Add(new PlainItem("x"));
+            plain.Add(new PlainDummy("x"));
             plainTarget.Add(keep);
 
             Assert.Throws<InvalidOperationException>(() => plainTarget.CloneFrom(plain));
@@ -1291,13 +1291,13 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XQueue_참조요소_복제()
         {
-            var source = new XQueue_R<CloneItem>();
-            var first = new CloneItem("first", 1);
+            var source = new XQueue_R<CloneDummy>();
+            var first = new CloneDummy("first", 1);
 
             source.Enqueue(first);
-            source.Enqueue(new CloneItem("second", 2));
+            source.Enqueue(new CloneDummy("second", 2));
 
-            var target = new XQueue_R<CloneItem>();
+            var target = new XQueue_R<CloneDummy>();
 
             target.CloneFrom(source);
 
@@ -1342,14 +1342,14 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XStack_참조요소_복제()
         {
-            var source = new XStack_R<CloneItem>();
-            var bottom = new CloneItem("bottom", 1);
-            var top = new CloneItem("top", 2);
+            var source = new XStack_R<CloneDummy>();
+            var bottom = new CloneDummy("bottom", 1);
+            var top = new CloneDummy("top", 2);
 
             source.Push(bottom);
             source.Push(top);
 
-            var target = new XStack_R<CloneItem>();
+            var target = new XStack_R<CloneDummy>();
 
             target.CloneFrom(source);
 
@@ -1370,16 +1370,16 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XPriorityQueue_순서유지_요소복제()
         {
-            var source = new XPriorityQueue<CloneItem, int>();
-            var high = new CloneItem("high", 3);
+            var source = new XPriorityQueue<CloneDummy, int>();
+            var high = new CloneDummy("high", 3);
 
-            source.Enqueue(new CloneItem("low", 1), 1);
+            source.Enqueue(new CloneDummy("low", 1), 1);
             source.Enqueue(high, 3);
-            source.Enqueue(new CloneItem("mid", 2), 2);
+            source.Enqueue(new CloneDummy("mid", 2), 2);
 
-            var target = new XPriorityQueue<CloneItem, int>();
+            var target = new XPriorityQueue<CloneDummy, int>();
 
-            target.Enqueue(new CloneItem("old", 0), 9);
+            target.Enqueue(new CloneDummy("old", 0), 9);
             target.CloneFrom(source);
 
             Assert.AreEqual(3, target.Count);
@@ -1402,12 +1402,12 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XPriorityQueue_복제불가요소_대상불변()
         {
-            var source = new XPriorityQueue<PlainItem, int>();
+            var source = new XPriorityQueue<PlainDummy, int>();
 
-            source.Enqueue(new PlainItem("x"), 1);
+            source.Enqueue(new PlainDummy("x"), 1);
 
-            var keep = new PlainItem("keep");
-            var target = new XPriorityQueue<PlainItem, int>();
+            var keep = new PlainDummy("keep");
+            var target = new XPriorityQueue<PlainDummy, int>();
 
             target.Enqueue(keep, 1);
 
@@ -1493,15 +1493,15 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_Dictionary_참조값_재사용과_복제()
         {
-            var keep = new CloneItem("keep", 1);
-            var target = new Dictionary<string, CloneItem>();
+            var keep = new CloneDummy("keep", 1);
+            var target = new Dictionary<string, CloneDummy>();
 
             target["a"] = keep;
 
-            var source = new Dictionary<string, CloneItem>();
+            var source = new Dictionary<string, CloneDummy>();
 
-            source["a"] = new CloneItem("A", 10);
-            source["b"] = new CloneItem("B", 20);
+            source["a"] = new CloneDummy("A", 10);
+            source["b"] = new CloneDummy("B", 20);
 
             target.CloneFrom(source);
 
@@ -1519,14 +1519,14 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_Dictionary_복제불가값_대상불변()
         {
-            var keep = new PlainItem("keep");
-            var target = new Dictionary<string, PlainItem>();
+            var keep = new PlainDummy("keep");
+            var target = new Dictionary<string, PlainDummy>();
 
             target["keep"] = keep;
 
-            var source = new Dictionary<string, PlainItem>();
+            var source = new Dictionary<string, PlainDummy>();
 
-            source["x"] = new PlainItem("x");
+            source["x"] = new PlainDummy("x");
 
             Assert.Throws<InvalidOperationException>(() => target.CloneFrom(source));
 
@@ -1596,13 +1596,13 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_Stack_top순서와_복제()
         {
-            var source = new Stack<CloneItem>();
-            var bottom = new CloneItem("bottom", 1);
+            var source = new Stack<CloneDummy>();
+            var bottom = new CloneDummy("bottom", 1);
 
             source.Push(bottom);
-            source.Push(new CloneItem("top", 2));
+            source.Push(new CloneDummy("top", 2));
 
-            var target = new Stack<CloneItem>();
+            var target = new Stack<CloneDummy>();
 
             target.CloneFrom(source);
 
@@ -1622,12 +1622,12 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_List_순서유지와_복제()
         {
-            var source = new List<CloneItem>();
-            var target = new List<CloneItem>();
+            var source = new List<CloneDummy>();
+            var target = new List<CloneDummy>();
 
-            source.Add(new CloneItem("first", 1));
-            source.Add(new CloneItem("second", 2));
-            target.Add(new CloneItem("old", 0));
+            source.Add(new CloneDummy("first", 1));
+            source.Add(new CloneDummy("second", 2));
+            target.Add(new CloneDummy("old", 0));
             target.CloneFrom(source);
 
             Assert.AreEqual(2, target.Count);
@@ -1655,12 +1655,12 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_List_복제불가요소_대상불변()
         {
-            var keep = new PlainItem("keep");
-            var target = new List<PlainItem>();
-            var source = new List<PlainItem>();
+            var keep = new PlainDummy("keep");
+            var target = new List<PlainDummy>();
+            var source = new List<PlainDummy>();
 
             target.Add(keep);
-            source.Add(new PlainItem("x"));
+            source.Add(new PlainDummy("x"));
 
             Assert.Throws<InvalidOperationException>(() => target.CloneFrom(source));
 
@@ -1749,19 +1749,19 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_Dictionary_재사용복사실패_나머지진행_구성맞춤()
         {
-            var failing = new FailItem("old-a", true);
-            var healthy = new FailItem("old-b");
-            var target = new Dictionary<string, FailItem>();
+            var failing = new FailDummy("old-a", true);
+            var healthy = new FailDummy("old-b");
+            var target = new Dictionary<string, FailDummy>();
 
             target["a"] = failing;
             target["b"] = healthy;
-            target["gone"] = new FailItem("gone");
+            target["gone"] = new FailDummy("gone");
 
-            var source = new Dictionary<string, FailItem>();
-            var sourceC = new FailItem("C");
+            var source = new Dictionary<string, FailDummy>();
+            var sourceC = new FailDummy("C");
 
-            source["a"] = new FailItem("A");
-            source["b"] = new FailItem("B");
+            source["a"] = new FailDummy("A");
+            source["b"] = new FailDummy("B");
             source["c"] = sourceC;
 
             Assert.Throws<InvalidOperationException>(() => target.CloneFrom(source));
@@ -1784,15 +1784,15 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_Dictionary_재사용복사실패가여럿이면Aggregate()
         {
-            var target = new Dictionary<string, FailItem>();
+            var target = new Dictionary<string, FailDummy>();
 
-            target["a"] = new FailItem("old-a", true);
-            target["b"] = new FailItem("old-b", true);
+            target["a"] = new FailDummy("old-a", true);
+            target["b"] = new FailDummy("old-b", true);
 
-            var source = new Dictionary<string, FailItem>();
+            var source = new Dictionary<string, FailDummy>();
 
-            source["a"] = new FailItem("A");
-            source["b"] = new FailItem("B");
+            source["a"] = new FailDummy("A");
+            source["b"] = new FailDummy("B");
 
             var aggregate = Assert.Throws<AggregateException>(() => target.CloneFrom(source));
 
@@ -1812,16 +1812,16 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키없음_같은구성_할당없음()
         {
-            var live = new XOrdered<int, CloneItem>();
-            var snapshot = new XOrdered<int, CloneItem>();
-            var item = new CloneItem("a", 0);
+            var live = new XOrdered<int, CloneDummy>();
+            var snapshot = new XOrdered<int, CloneDummy>();
+            var dummy = new CloneDummy("a", 0);
 
-            live.Add(0, item);
-            snapshot.Add(0, new CloneItem("a", 0));
+            live.Add(0, dummy);
+            snapshot.Add(0, new CloneDummy("a", 0));
 
             void RoundTrip()
             {
-                item.Count++;
+                dummy.Count++;
                 snapshot.CloneFrom(live);
                 live.CloneFrom(snapshot);
             }
@@ -1839,16 +1839,16 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_XOrdered키있음_같은구성_할당없음()
         {
-            var live = new XOrdered<int, string, CloneItem>();
-            var snapshot = new XOrdered<int, string, CloneItem>();
-            var item = new CloneItem("a", 0);
+            var live = new XOrdered<int, string, CloneDummy>();
+            var snapshot = new XOrdered<int, string, CloneDummy>();
+            var dummy = new CloneDummy("a", 0);
 
-            live.Add(0, "a", item);
-            snapshot.Add(0, "a", new CloneItem("a", 0));
+            live.Add(0, "a", dummy);
+            snapshot.Add(0, "a", new CloneDummy("a", 0));
 
             void RoundTrip()
             {
-                item.Count++;
+                dummy.Count++;
                 snapshot.CloneFrom(live);
                 live.CloneFrom(snapshot);
             }
@@ -1866,18 +1866,18 @@ namespace inonego.Xeri.TEST.Serializable._CollectionClone
         [Test]
         public void TEST_CollectionClone_Dictionary_같은Key재사용_할당없음()
         {
-            var live = new Dictionary<string, CloneItem>();
-            var snapshot = new Dictionary<string, CloneItem>();
-            var item = new CloneItem("a", 0);
+            var live = new Dictionary<string, CloneDummy>();
+            var snapshot = new Dictionary<string, CloneDummy>();
+            var dummy = new CloneDummy("a", 0);
 
-            live["a"] = item;
-            live["b"] = new CloneItem("b", 0);
-            snapshot["a"] = new CloneItem("a", 0);
-            snapshot["b"] = new CloneItem("b", 0);
+            live["a"] = dummy;
+            live["b"] = new CloneDummy("b", 0);
+            snapshot["a"] = new CloneDummy("a", 0);
+            snapshot["b"] = new CloneDummy("b", 0);
 
             void RoundTrip()
             {
-                item.Count++;
+                dummy.Count++;
                 snapshot.CloneFrom(live);
                 live.CloneFrom(snapshot);
             }

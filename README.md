@@ -33,11 +33,11 @@ Xeri의 공통 설계 기준은 다음과 같습니다.
 
 | 영역 | 주요 역할 |
 |---|---|
-| **Core** | Bootstrapper, Lease, Singleton, 공통 primitive와 lifecycle 계약 |
+| **Core** | Bootstrapper, Lease, Singleton, 공통 primitive와 interface |
 | **Serializable** | Unity 직렬화 보조 컬렉션, serializer, `MValue`, managed reference |
 | **Game (별도 패키지)** | Entity/Actor/Presentation, Spawn, State Machine, HP, AI Group, Targeting, Delivery, Execution, Ability 등은 Xeri-Game의 책임 |
 | **UI Controls** | 개별 UI 컨트롤(Picker, ContextMenu, Popup, Drag & Drop, 자동 스크롤, Bar)과 공통 기반(List, Table, Display, Icons). Screen·Focus 같은 애플리케이션 UI 뼈대는 Xeri UIFrame이 맡습니다 |
-| **Playback** | Cue, Playback lifecycle, Unity Audio |
+| **Playback** | Cue, 재생 제어, Unity Audio |
 | **Tracking** | resolve → transition → commit 반복 갱신과 Lease 수명 |
 | **Rendering** | 대량 Mesh instance batch와 runtime instancing |
 | **Generation** | 결정적 Seed/Random과 생성 결과 validation |

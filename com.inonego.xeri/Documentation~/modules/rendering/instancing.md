@@ -12,7 +12,7 @@ Xeri Rendering Instancing은 대량의 Opaque/Alpha-Clipped Mesh instance를 공
 - 개별 MonoBehaviour나 GameObject 상호작용이 필요 없는 표시 데이터일 때
 - 생성 결과나 대량 장식물을 spatial batch로 제출하고 싶을 때
 
-Per-instance transparent sorting, 독립 material property, GameObject lifecycle이 핵심인 대상에는 다른 렌더링 경로가 더 적절할 수 있습니다.
+Per-instance transparent sorting, 독립 material property, GameObject를 따로 만들고 없애는 것이 핵심인 대상에는 다른 렌더링 경로가 더 적절할 수 있습니다.
 
 ## 기본 사용
 

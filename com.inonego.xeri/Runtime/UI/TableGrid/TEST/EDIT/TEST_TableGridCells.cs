@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_TableGridCells.cs
-수정일 : 2026-11-27
+수정일 : 2026-12-06
 
 # 설명
 TableGrid 셀 구성의 값 규칙(글자로 나타내기·읽기·검증·비교·지우기·복사), 등록소 찾는 순서,
@@ -435,8 +435,8 @@ namespace inonego.Xeri.TEST.UI._TableGrid
             var inlineView = new StubView();
             TableGridCellRegistry.RegisterInlineView(typeof(BaseValue), inlineView, true);
 
-            var inline = new TableGridColumn<ChildValue, ChildValue>("a", "a", item => item, edit: TableGridCellEdit.Inline());
-            var readOnly = new TableGridColumn<ChildValue, ChildValue>("b", "b", item => item);
+            var inline = new TableGridColumn<ChildValue, ChildValue>("a", "a", record => record, edit: TableGridCellEdit.Inline());
+            var readOnly = new TableGridColumn<ChildValue, ChildValue>("b", "b", record => record);
 
             Assert.AreSame(inlineView, TableGridCellRegistry.FindInlineView(typeof(ChildValue)));
             Assert.IsNull(TableGridCellRegistry.FindView(typeof(BaseValue)));
@@ -445,8 +445,8 @@ namespace inonego.Xeri.TEST.UI._TableGrid
 
             var readOnlyView = new StubView();
             TableGridCellRegistry.RegisterView(typeof(BaseValue), readOnlyView, true);
-            var again = new TableGridColumn<ChildValue, ChildValue>("c", "c", item => item);
-            var inlineAgain = new TableGridColumn<ChildValue, ChildValue>("d", "d", item => item, edit: TableGridCellEdit.Inline());
+            var again = new TableGridColumn<ChildValue, ChildValue>("c", "c", record => record);
+            var inlineAgain = new TableGridColumn<ChildValue, ChildValue>("d", "d", record => record, edit: TableGridCellEdit.Inline());
             Assert.AreSame(readOnlyView, again.View);
             Assert.AreSame(inlineView, inlineAgain.View);
 
@@ -462,11 +462,11 @@ namespace inonego.Xeri.TEST.UI._TableGrid
         [Test]
         public void Column_Inline열은_기본_입력셀뷰를_쓴다()
         {
-            var inline = new TableGridColumn<string, string>("id", "ID", item => item, edit: TableGridCellEdit.Inline());
-            var readOnly = new TableGridColumn<string, string>("id", "ID", item => item);
+            var inline = new TableGridColumn<string, string>("id", "ID", record => record, edit: TableGridCellEdit.Inline());
+            var readOnly = new TableGridColumn<string, string>("id", "ID", record => record);
             var explicitView = new StubView();
-            var custom = new TableGridColumn<BaseValue, BaseValue>("v", "v", item => item, edit: TableGridCellEdit.Inline(), view: explicitView);
-            var unsupported = new TableGridColumn<BaseValue, BaseValue>("n", "n", item => item, edit: TableGridCellEdit.Inline());
+            var custom = new TableGridColumn<BaseValue, BaseValue>("v", "v", record => record, edit: TableGridCellEdit.Inline(), view: explicitView);
+            var unsupported = new TableGridColumn<BaseValue, BaseValue>("n", "n", record => record, edit: TableGridCellEdit.Inline());
 
             Assert.AreEqual(typeof(string), inline.View.ValueType);
             Assert.IsInstanceOf<TextField>(inline.MakeCell());
@@ -484,7 +484,7 @@ namespace inonego.Xeri.TEST.UI._TableGrid
         [Test]
         public void InputCellView_값을_보이고_고칠수_없으면_비활성이다()
         {
-            var column = new TableGridColumn<int, int>("n", "n", item => item, edit: TableGridCellEdit.Inline());
+            var column = new TableGridColumn<int, int>("n", "n", record => record, edit: TableGridCellEdit.Inline());
             var host = new RecordingHost();
             var editable = new TableGridCellContext("r", 0, 5, column, true, host);
             var locked = new TableGridCellContext("r", 0, 5, column, false, host);
@@ -513,8 +513,8 @@ namespace inonego.Xeri.TEST.UI._TableGrid
         [Test]
         public void InputCellView_반영시점에_따라_지연입력을_정한다()
         {
-            var immediate = new TableGridColumn<int, int>("a", "a", item => item, edit: TableGridCellEdit.Inline(TableGridInlineCommit.Immediate));
-            var confirm = new TableGridColumn<int, string>("b", "b", item => string.Empty, edit: TableGridCellEdit.Inline(TableGridInlineCommit.Confirm));
+            var immediate = new TableGridColumn<int, int>("a", "a", record => record, edit: TableGridCellEdit.Inline(TableGridInlineCommit.Immediate));
+            var confirm = new TableGridColumn<int, string>("b", "b", record => string.Empty, edit: TableGridCellEdit.Inline(TableGridInlineCommit.Confirm));
             var number = immediate.MakeCell();
             var text = confirm.MakeCell();
 
@@ -537,9 +537,9 @@ namespace inonego.Xeri.TEST.UI._TableGrid
         {
             var column = new TableGridColumn<int, DayOfWeek>
             (
-                "day", "요일", item => (DayOfWeek)item, edit: TableGridCellEdit.Inline()
+                "day", "요일", record => (DayOfWeek)record, edit: TableGridCellEdit.Inline()
             );
-            var objectColumn = new TableGridColumn<int, object>("any", "any", item => item, edit: TableGridCellEdit.Inline());
+            var objectColumn = new TableGridColumn<int, object>("any", "any", record => record, edit: TableGridCellEdit.Inline());
             var typed = new TableGridCellContext("r", 0, 5, column, true, null);
             var plain = new TableGridCellContext("r", 0, 5, objectColumn, true, null);
             var hosted = plain.WithValueType(typeof(DayOfWeek));
@@ -572,8 +572,8 @@ namespace inonego.Xeri.TEST.UI._TableGrid
         {
             TableGridCellRegistry.RegisterFormat(typeof(BaseValue), new NamedFormat<BaseValue>("base"), true);
 
-            var column = new TableGridColumn<ChildValue, ChildValue>("value", "값", item => item);
-            var plain = new TableGridColumn<int, int>("number", "수", item => item);
+            var column = new TableGridColumn<ChildValue, ChildValue>("value", "값", record => record);
+            var plain = new TableGridColumn<int, int>("number", "수", record => record);
 
             Assert.AreEqual("base", column.GetText(new ChildValue()));
             Assert.AreEqual(string.Empty, column.GetText("다른 항목"));
@@ -609,7 +609,7 @@ namespace inonego.Xeri.TEST.UI._TableGrid
             {
                 "9",
             };
-            Assert.Greater(column.CompareItems(ten, nine), 0);
+            Assert.Greater(column.CompareRecords(ten, nine), 0);
             Assert.IsTrue(column.TryGetValue(nine, out var value));
             Assert.AreEqual("9", value);
             Assert.AreEqual(string.Empty, column.ClearValue);
@@ -623,12 +623,12 @@ namespace inonego.Xeri.TEST.UI._TableGrid
         [Test]
         public void Column_편집방식이_없으면_읽기전용이다()
         {
-            var column = new TableGridColumn<string, string>("id", "ID", item => item);
+            var column = new TableGridColumn<string, string>("id", "ID", record => record);
 
             Assert.IsFalse(column.Editable);
             Assert.AreEqual(TableGridCellEditKind.None, column.Edit.Kind);
             Assert.AreEqual(TableGridInlineCommit.Confirm, TableGridCellEdit.Inline(TableGridInlineCommit.Confirm).InlineCommit);
-            Assert.Throws<ArgumentException>(() => new TableGridColumn<string, string>(" ", "빈 ID", item => item));
+            Assert.Throws<ArgumentException>(() => new TableGridColumn<string, string>(" ", "빈 ID", record => record));
         }
 
     #endregion

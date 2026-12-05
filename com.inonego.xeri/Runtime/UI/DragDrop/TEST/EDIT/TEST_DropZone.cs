@@ -1,12 +1,12 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_DropZone.cs
-수정일 : 2026-09-17
+수정일 : 2026-12-06
 
 # 설명
-Core DropZone 드롭 생명주기와 드롭 규칙 테스트.
+Core DropZone 드롭 단계와 드롭 규칙 테스트.
 
 # 테스트 구성
- L: 드롭 lifecycle (Enter/Exit/Drop)
+ L: 드롭 단계 (Enter/Exit/Drop)
  M: 매칭 조건 (CanDrop/Draggable.CanDrop/IDropRule)
 ========================================================================= BLOCK_HEADER_END */
 

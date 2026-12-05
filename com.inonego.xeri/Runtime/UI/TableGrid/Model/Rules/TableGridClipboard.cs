@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TableGridClipboard.cs
-수정일 : 2026-11-23
+수정일 : 2026-12-06
 
 # 설명
 선택과 클립보드 사이의 변환 규칙. 선택을 표시 글자 TSV와 값 묶음으로 만들고(복사),
@@ -142,8 +142,8 @@ namespace inonego.Xeri.UI.TableGrid
                 return new TableGridClipCell(string.Empty);
             }
 
-            var text = column.GetText(row.Item);
-            return column.TryGetValue(row.Item, out var value)
+            var text = column.GetText(row.Record);
+            return column.TryGetValue(row.Record, out var value)
                 ? new TableGridClipCell(text, column.CopyValue(value))
                 : new TableGridClipCell(text);
         }

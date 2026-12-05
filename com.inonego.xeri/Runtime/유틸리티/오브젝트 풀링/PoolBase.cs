@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : PoolBase.cs
-수정일 : 2026-07-31
+수정일 : 2026-12-06
 
 # 설명
 오브젝트 풀링을 위한 추상 베이스 클래스.
@@ -62,14 +62,14 @@ namespace inonego.Xeri.Pool
         /// 항목이 현재 풀에서 사용 중인지 반환합니다.
         /// </summary>
         // ------------------------------------------------------------
-        public bool IsAcquired(T item)
+        public bool IsAcquired(T pooled)
         {
-            if (ReferenceEquals(item, null))
+            if (ReferenceEquals(pooled, null))
             {
                 return false;
             }
 
-            return acquiredGens.ContainsKey(item);
+            return acquiredGens.ContainsKey(pooled);
         }
 
         // ------------------------------------------------------------
@@ -77,16 +77,16 @@ namespace inonego.Xeri.Pool
         /// 항목이 현재 풀에서 대기 중인지 반환합니다.
         /// </summary>
         // ------------------------------------------------------------
-        public bool IsReleased(T item)
+        public bool IsReleased(T pooled)
         {
-            if (ReferenceEquals(item, null))
+            if (ReferenceEquals(pooled, null))
             {
                 return false;
             }
 
-            foreach (var releasedItem in released)
+            foreach (var member in released)
             {
-                if (ReferenceEquals(releasedItem, item))
+                if (ReferenceEquals(member, pooled))
                 {
                     return true;
                 }
@@ -157,21 +157,21 @@ namespace inonego.Xeri.Pool
         /// <br/> base 호출 뒤에는 예외 가능한 작업을 수행하지 않아야 합니다.
         /// </summary>
         // ------------------------------------------------------------
-        public virtual void Release(T item, bool pushToReleased = true)
+        public virtual void Release(T pooled, bool pushToReleased = true)
         {
-            if (ReferenceEquals(item, null))
+            if (ReferenceEquals(pooled, null))
             {
-                throw new ArgumentNullException(nameof(item));
+                throw new ArgumentNullException(nameof(pooled));
             }
 
-            if (!IsAcquired(item))
+            if (!IsAcquired(pooled))
             {
                 throw new InvalidOperationException("현재 풀에서 사용 중이지 않은 항목을 반환할 수 없습니다.");
             }
 
             ReleaseInternal
             (
-                item,
+                pooled,
                 removeFromAcquired: removeFromAcquiredOnRelease,
                 pushToReleased
             );
@@ -222,7 +222,7 @@ namespace inonego.Xeri.Pool
             {
                 throw new AggregateException
                 (
-                    "일부 Pool Item 반환에 실패했습니다.",
+                    "일부 Pool 객체 반환에 실패했습니다.",
                     exceptions
                 );
             }
@@ -238,16 +238,16 @@ namespace inonego.Xeri.Pool
         /// <br/> 대상이 인수를 완료한 뒤 현재 풀의 소유권을 해제합니다.
         /// </summary>
         // ----------------------------------------------------------------------
-        public virtual void MoveAcquiredOneTo(IPool<T> other, T item)
+        public virtual void MoveAcquiredOneTo(IPool<T> other, T pooled)
         {
             if (other == null)
             {
                 throw new ArgumentNullException(nameof(other));
             }
 
-            if (ReferenceEquals(item, null))
+            if (ReferenceEquals(pooled, null))
             {
-                throw new ArgumentNullException(nameof(item));
+                throw new ArgumentNullException(nameof(pooled));
             }
 
             if (ReferenceEquals(this, other))
@@ -255,19 +255,19 @@ namespace inonego.Xeri.Pool
                 return;
             }
 
-            if (!IsAcquired(item))
+            if (!IsAcquired(pooled))
             {
                 throw new InvalidOperationException("현재 풀에서 사용 중이지 않은 항목을 이동할 수 없습니다.");
             }
 
-            if (other.IsAcquired(item) || other.IsReleased(item))
+            if (other.IsAcquired(pooled) || other.IsReleased(pooled))
             {
                 throw new InvalidOperationException("대상 풀이 이미 같은 항목을 관리하고 있습니다.");
             }
 
             // 대상 인수가 실패하면 현재 풀의 기존 소유권은 바뀌지 않습니다.
-            other.AcquireInternal(item);
-            acquiredGens.Remove(item);
+            other.AcquireInternal(pooled);
+            acquiredGens.Remove(pooled);
         }
 
         // ----------------------------------------------------------------------
@@ -288,15 +288,15 @@ namespace inonego.Xeri.Pool
                 return;
             }
 
-            var item = PopFromReleased();
+            var pooled = PopFromReleased();
 
             try
             {
-                other.PushToReleased(item);
+                other.PushToReleased(pooled);
             }
             catch
             {
-                PushToReleased(item);
+                PushToReleased(pooled);
                 throw;
             }
         }
@@ -310,21 +310,21 @@ namespace inonego.Xeri.Pool
         /// 외부 항목을 풀의 Released 소유권으로 인수합니다.
         /// </summary>
         // ------------------------------------------------------------
-        public virtual void PushToReleased(T item)
+        public virtual void PushToReleased(T pooled)
         {
-            if (ReferenceEquals(item, null))
+            if (ReferenceEquals(pooled, null))
             {
-                throw new ArgumentNullException(nameof(item));
+                throw new ArgumentNullException(nameof(pooled));
             }
 
-            if (IsAcquired(item) || IsReleased(item))
+            if (IsAcquired(pooled) || IsReleased(pooled))
             {
                 throw new InvalidOperationException("이미 현재 풀에서 관리 중인 항목을 추가할 수 없습니다.");
             }
 
             ReleaseInternal
             (
-                item,
+                pooled,
                 removeFromAcquired: false,
                 pushToReleased: true
             );
@@ -343,14 +343,14 @@ namespace inonego.Xeri.Pool
                 return released.Dequeue();
             }
 
-            var item = AcquireNew();
+            var pooled = AcquireNew();
 
-            if (ReferenceEquals(item, null))
+            if (ReferenceEquals(pooled, null))
             {
                 throw new InvalidOperationException("풀의 항목 생성 결과가 null입니다.");
             }
 
-            return item;
+            return pooled;
         }
 
         // ----------------------------------------------------------------------
@@ -366,13 +366,13 @@ namespace inonego.Xeri.Pool
                 return released.Dequeue();
             }
 
-            var item = await AcquireNewAsync();
-            if (ReferenceEquals(item, null))
+            var pooled = await AcquireNewAsync();
+            if (ReferenceEquals(pooled, null))
             {
                 throw new InvalidOperationException("풀의 항목 생성 결과가 null입니다.");
             }
 
-            return item;
+            return pooled;
         }
 
     #endregion
@@ -399,21 +399,21 @@ namespace inonego.Xeri.Pool
         /// <br/> 실패한 하위 구현은 후보 소유권을 소비하지 않아야 합니다.
         /// </summary>
         // ----------------------------------------------------------------------
-        protected virtual void AcquireInternal(T item)
+        protected virtual void AcquireInternal(T pooled)
         {
-            if (ReferenceEquals(item, null))
+            if (ReferenceEquals(pooled, null))
             {
-                throw new ArgumentNullException(nameof(item));
+                throw new ArgumentNullException(nameof(pooled));
             }
 
-            if (IsAcquired(item) || IsReleased(item))
+            if (IsAcquired(pooled) || IsReleased(pooled))
             {
                 throw new InvalidOperationException("이미 현재 풀에서 관리 중인 항목을 획득할 수 없습니다.");
             }
 
             nextAcquiredGen = nextAcquiredGen.Inc();
             var generation = nextAcquiredGen;
-            acquiredGens.Add(item, generation);
+            acquiredGens.Add(pooled, generation);
         }
 
         // --------------------------------------------------------------------------------------------------------------
@@ -426,19 +426,19 @@ namespace inonego.Xeri.Pool
         // --------------------------------------------------------------------------------------------------------------
         protected virtual void ReleaseInternal
         (
-            T item,
+            T pooled,
             bool removeFromAcquired = true,
             bool pushToReleased = true
         )
         {
             if (removeFromAcquired)
             {
-                acquiredGens.Remove(item);
+                acquiredGens.Remove(pooled);
             }
 
             if (pushToReleased)
             {
-                released.Enqueue(item);
+                released.Enqueue(pooled);
             }
         }
 
@@ -448,7 +448,7 @@ namespace inonego.Xeri.Pool
         /// <br/> 기본 Pool은 별도 물리 자원을 소유하지 않으므로 아무 작업도 하지 않습니다.
         /// </summary>
         // ----------------------------------------------------------------------
-        protected virtual void OnDiscard(T item) {}
+        protected virtual void OnDiscard(T pooled) {}
 
         // ----------------------------------------------------------------------
         /// <summary>
@@ -458,13 +458,13 @@ namespace inonego.Xeri.Pool
         // ----------------------------------------------------------------------
         protected Lease<T> CreateAcquisitionLease
         (
-            T item,
+            T pooled,
             Action<T, bool> releaseAction
         )
         {
-            if (ReferenceEquals(item, null))
+            if (ReferenceEquals(pooled, null))
             {
-                throw new ArgumentNullException(nameof(item));
+                throw new ArgumentNullException(nameof(pooled));
             }
 
             if (releaseAction == null)
@@ -472,17 +472,17 @@ namespace inonego.Xeri.Pool
                 throw new ArgumentNullException(nameof(releaseAction));
             }
 
-            if (!acquiredGens.TryGetValue(item, out var generation))
+            if (!acquiredGens.TryGetValue(pooled, out var generation))
             {
                 throw new InvalidOperationException("현재 풀에서 사용 중이지 않은 항목에는 Lease를 생성할 수 없습니다.");
             }
 
             return new Lease<T>
             (
-                item,
+                pooled,
                 () => ReleaseAcquisition
                 (
-                    item,
+                    pooled,
                     generation,
                     releaseAction,
                     pushToReleased: true
@@ -501,16 +501,16 @@ namespace inonego.Xeri.Pool
         // ------------------------------------------------------------
         protected T AcquireInternal()
         {
-            var item = PopFromReleased();
+            var pooled = PopFromReleased();
 
             try
             {
-                AcquireInternal(item);
-                return item;
+                AcquireInternal(pooled);
+                return pooled;
             }
             catch (Exception acquireException)
             {
-                CleanupAcquireFailure(item, acquireException);
+                CleanupAcquireFailure(pooled, acquireException);
                 throw;
             }
         }
@@ -522,16 +522,16 @@ namespace inonego.Xeri.Pool
         // ------------------------------------------------------------
         protected async Awaitable<T> AcquireInternalAsync()
         {
-            var item = await PopFromReleasedAsync();
+            var pooled = await PopFromReleasedAsync();
 
             try
             {
-                AcquireInternal(item);
-                return item;
+                AcquireInternal(pooled);
+                return pooled;
             }
             catch (Exception acquireException)
             {
-                CleanupAcquireFailure(item, acquireException);
+                CleanupAcquireFailure(pooled, acquireException);
                 throw;
             }
         }
@@ -544,38 +544,38 @@ namespace inonego.Xeri.Pool
         // ----------------------------------------------------------------------
         private void ReleaseAcquisition
         (
-            T item,
+            T pooled,
             Revision generation,
             Action<T, bool> releaseAction,
             bool pushToReleased,
             bool removeFromAcquired = true
         )
         {
-            if (!acquiredGens.TryGetValue(item, out var currentGeneration) || currentGeneration != generation)
+            if (!acquiredGens.TryGetValue(pooled, out var currentGeneration) || currentGeneration != generation)
             {
                 return;
             }
 
             try
             {
-                releaseAction(item, pushToReleased);
+                releaseAction(pooled, pushToReleased);
             }
             catch (Exception primaryException)
             {
                 if (removeFromAcquired)
                 {
-                    acquiredGens.Remove(item);
+                    acquiredGens.Remove(pooled);
                 }
 
                 try
                 {
-                    OnDiscard(item);
+                    OnDiscard(pooled);
                 }
                 catch (Exception cleanupException)
                 {
                     throw new AggregateException
                     (
-                        "Item 반환과 실패 Item 정리가 모두 실패했습니다.",
+                        "객체 반환과 실패 객체 정리가 모두 실패했습니다.",
                         primaryException,
                         cleanupException
                     );
@@ -590,11 +590,11 @@ namespace inonego.Xeri.Pool
         /// 획득하지 못한 후보를 현재 풀의 Released 소유권으로 되돌립니다.
         /// </summary>
         // ------------------------------------------------------------
-        private void CleanupAcquireFailure(T item, Exception acquireException)
+        private void CleanupAcquireFailure(T pooled, Exception acquireException)
         {
             try
             {
-                PushToReleased(item);
+                PushToReleased(pooled);
             }
             catch (Exception cleanupException)
             {
@@ -616,9 +616,9 @@ namespace inonego.Xeri.Pool
         /// 다른 풀에서 전달한 항목을 Acquired 소유권으로 인수합니다.
         /// </summary>
         // ------------------------------------------------------------
-        void IPool<T>.AcquireInternal(T item)
+        void IPool<T>.AcquireInternal(T pooled)
         {
-            AcquireInternal(item);
+            AcquireInternal(pooled);
         }
 
     #endregion

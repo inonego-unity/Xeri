@@ -55,7 +55,7 @@ CRTP 형태의 `TSelf`를 사용해 연산 결과 타입을 동일한 수치 wra
 
 Primitive는 도메인 상태를 소유하지 않습니다. HP가 `INumeric`을 통해 int/float 구현 차이를 숨기거나 `RangeValue`가 공통 Range 계약을 사용하는 식으로 상위 시스템의 기반 타입으로 사용합니다.
 
-새 도메인 타입이 단순 산술 wrapper가 아니라 lifecycle과 정책을 갖기 시작하면 Primitive에 넣지 않습니다.
+새 도메인 타입이 단순 산술 wrapper가 아니라 생성·종료 책임이나 정책을 갖기 시작하면 Primitive에 넣지 않습니다.
 
 ## 관련 문서
 

@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_TableGridEnumCellView.cs
-수정일 : 2026-11-27
+수정일 : 2026-12-06
 
 # 설명
 Editor enum 셀 뷰(TableGridEnumCellView)가 [Flags] enum을 여러 값 입력칸으로 보이고,
@@ -56,7 +56,7 @@ namespace inonego.Xeri.TEST.UI._TableGrid
         // Inline 편집 [Flags] enum 열의 셀을 만들고 값을 연결해 입력 요소를 돌려준다.
         private static TableGridEnumInput BindFlags(TestFlags value)
         {
-            var column = new TableGridColumn<int, TestFlags>("f", "f", item => TestFlags.None, edit: TableGridCellEdit.Inline());
+            var column = new TableGridColumn<int, TestFlags>("f", "f", record => TestFlags.None, edit: TableGridCellEdit.Inline());
             var context = new TableGridCellContext("r", 0, 0, column, true, null);
             var element = column.MakeCell();
             column.View.BindBoxed(element, value, in context);

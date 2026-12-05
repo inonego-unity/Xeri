@@ -1,13 +1,13 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_DraggableUI.cs
-수정일 : 2026-09-17
+수정일 : 2026-12-06
 
 # 설명
 DraggableUI Play Mode 통합 테스트.
 실제 GameObject + Canvas + EventSystem 을 셋업하고 PointerEventData 를 직접 주입한다.
 
 # 테스트 구성
- L: UGUI 드래그 lifecycle
+ L: UGUI 드래그 단계
  F: input filter
  P: UGUI policy
 ========================================================================= BLOCK_HEADER_END */

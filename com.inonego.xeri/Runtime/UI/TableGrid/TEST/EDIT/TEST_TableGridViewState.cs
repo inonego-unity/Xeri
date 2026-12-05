@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_TableGridViewState.cs
-수정일 : 2026-11-21
+수정일 : 2026-12-06
 
 # 설명
 TableGrid 보기 상태의 JSON 왕복, 읽기 실패, 열 ID 맞춤(없어진 열·새 열), 고정·가변 열 사용자 폭, 버전 차이를 검증한다.
@@ -52,7 +52,7 @@ namespace inonego.Xeri.TEST.UI._TableGrid
 
         private static TableGridColumn CreateColumn(string id, string title, TableGridColumnLayout layout)
         {
-            return new TableGridColumn<string, string>(id, title, item => item, TableGridFormats.Text, layout);
+            return new TableGridColumn<string, string>(id, title, record => record, TableGridFormats.Text, layout);
         }
 
         private static List<string> VisibleIDs(TableGrid grid)

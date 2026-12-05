@@ -1,13 +1,13 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_MValue.cs
-수정일 : 2026-11-21
+수정일 : 2026-12-06
 
 # 설명
-MValue<T>와 built-in Modifier의 값 계산, 변경 전파와 구독 lifecycle을 검증한다.
+MValue<T>와 built-in Modifier의 값 계산, 변경 전파와 구독·해제를 검증한다.
 
 # 테스트 구성
  E: 기본 값·동기 이벤트·무통지 갱신·내부 hook·값 표현
- M: Modifier 등록·순서·자동 변경 전파·구독 lifecycle
+ M: Modifier 등록·순서·자동 변경 전파·구독·해제
  S: 직렬화 라운드트립 및 변경 확정·구독 복구
  D: Modifier 연산
  X: 예외 처리 (키 없음/null 인자)

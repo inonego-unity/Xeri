@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_ApplicationScope.cs
-수정일 : 2026-11-19
+수정일 : 2026-12-06
 
 # 설명
 ApplicationScope의 소유권, 종료 순서와 비동기 작업 수명을 검증한다.
@@ -40,7 +40,7 @@ namespace inonego.Xeri.TEST.Core._Application
 
     #region 헬퍼
 
-        private sealed class OwnedItem : IDisposable
+        private sealed class OwnedDummy : IDisposable
         {
             private readonly Action onDispose;
 
@@ -49,7 +49,7 @@ namespace inonego.Xeri.TEST.Core._Application
             /// 해제 시 실행할 동작을 받아 만든다.
             /// </summary>
             // ------------------------------------------------------------
-            public OwnedItem(Action onDispose)
+            public OwnedDummy(Action onDispose)
             {
                 this.onDispose = onDispose;
             }
@@ -101,10 +101,10 @@ namespace inonego.Xeri.TEST.Core._Application
         {
             var order = new List<string>();
             var root = new ApplicationScope();
-            root.Own(new OwnedItem(() => order.Add("first")));
+            root.Own(new OwnedDummy(() => order.Add("first")));
             var child = root.CreateChild();
-            child.Own(new OwnedItem(() => order.Add("child")));
-            root.Own(new OwnedItem(() => order.Add("last")));
+            child.Own(new OwnedDummy(() => order.Add("child")));
+            root.Own(new OwnedDummy(() => order.Add("last")));
 
             var operation = new TaskCompletionSource<bool>
             (
@@ -120,7 +120,7 @@ namespace inonego.Xeri.TEST.Core._Application
             Assert.AreEqual(0, order.Count);
             Assert.Throws<ObjectDisposedException>
             (
-                () => child.Own(new OwnedItem(() => order.Add("late")))
+                () => child.Own(new OwnedDummy(() => order.Add("late")))
             );
 
             operation.SetResult(true);
@@ -141,8 +141,8 @@ namespace inonego.Xeri.TEST.Core._Application
             var order = new List<string>();
             var parent = new ApplicationScope();
             var pending = parent.CreateChild();
-            var provider = pending.Own(new OwnedItem(() => order.Add("provider")));
-            var consumer = pending.Own(new OwnedItem(() => order.Add("consumer")));
+            var provider = pending.Own(new OwnedDummy(() => order.Add("provider")));
+            var consumer = pending.Own(new OwnedDummy(() => order.Add("consumer")));
             var closed = new ApplicationScope();
             await closed.CloseAsync();
 
@@ -185,7 +185,7 @@ namespace inonego.Xeri.TEST.Core._Application
             );
             var scope = new ApplicationScope();
             bool released = false;
-            scope.Own(new OwnedItem(() => released = true));
+            scope.Own(new OwnedDummy(() => released = true));
             _ = scope.Track(pending.Task);
 
             var closing = scope.CloseAsync();
@@ -213,7 +213,7 @@ namespace inonego.Xeri.TEST.Core._Application
                 TaskCreationOptions.RunContinuationsAsynchronously
             );
             var scope = new ApplicationScope();
-            scope.Own(new OwnedItem(() => order.Add("dispose")));
+            scope.Own(new OwnedDummy(() => order.Add("dispose")));
             void CancelPending()
             {
                 order.Add("cancel");
@@ -243,7 +243,7 @@ namespace inonego.Xeri.TEST.Core._Application
             int cancellations = 0;
             int releases = 0;
             Task closing = null;
-            scope.Own(new OwnedItem(() => releases++));
+            scope.Own(new OwnedDummy(() => releases++));
             var registration = scope.CancellationToken.Register
             (
                 () =>
@@ -283,7 +283,7 @@ namespace inonego.Xeri.TEST.Core._Application
             );
             var scope = new ApplicationScope();
             bool disposed = false;
-            scope.Own(new OwnedItem(() => disposed = true));
+            scope.Own(new OwnedDummy(() => disposed = true));
             var registration = scope.CancellationToken.Register
             (
                 () =>
@@ -327,14 +327,14 @@ namespace inonego.Xeri.TEST.Core._Application
         {
             var order = new List<string>();
             var scope = new ApplicationScope();
-            scope.Own(new OwnedItem(() => order.Add("first")));
+            scope.Own(new OwnedDummy(() => order.Add("first")));
             void ThrowOnClose()
             {
                 order.Add("fault");
                 throw new InvalidOperationException("cleanup");
             }
 
-            scope.Own(new OwnedItem(ThrowOnClose));
+            scope.Own(new OwnedDummy(ThrowOnClose));
             var child = scope.CreateChild();
             void FailChild()
             {
@@ -342,7 +342,7 @@ namespace inonego.Xeri.TEST.Core._Application
                 throw new InvalidOperationException("child cleanup");
             }
 
-            child.Own(new OwnedItem(FailChild));
+            child.Own(new OwnedDummy(FailChild));
             var registration = scope.CancellationToken.Register(() => throw new InvalidOperationException("cancel"));
             scope.Own(new Lease(registration.Dispose));
             scope.Track(Task.FromException(new InvalidOperationException("operation")));

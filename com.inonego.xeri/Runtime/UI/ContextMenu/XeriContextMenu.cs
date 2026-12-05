@@ -1,10 +1,10 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : XeriContextMenu.cs
-수정일 : 2026-11-23
+수정일 : 2026-12-06
 
 # 설명
 런타임 패널과 Editor의 독립 팝업 창에서 공통으로 쓰는 컨텍스트 메뉴의 공개 진입점이다.
-메뉴 항목은 열 때 XeriContextMenuItem 목록으로 전달하며, 경로의 슬래시가 하위 메뉴가 된다.
+메뉴 항목은 열 때 XeriContextMenuNode 목록으로 전달하며, 경로의 슬래시가 하위 메뉴가 된다.
 열린 단계 스택과 포인터·키보드 탐색을 맡고, 단계·행 UI(XeriContextMenuLevel·Row)는 Xeri Pool로 재사용한다.
 
 # 특이사항, 제약사항
@@ -118,9 +118,9 @@ namespace inonego.Xeri.UI
         /// 기준 요소의 아래쪽에 붙여 메뉴를 열고 공간이 부족하면 위쪽에 연다.
         /// </summary>
         // ------------------------------------------------------------
-        public void OpenBelow(IEnumerable<XeriContextMenuItem> items)
+        public void OpenBelow(IEnumerable<XeriContextMenuNode> nodes)
         {
-            OpenRoot(owner.worldBound, items);
+            OpenRoot(owner.worldBound, nodes);
         }
 
         // ------------------------------------------------------------
@@ -128,9 +128,9 @@ namespace inonego.Xeri.UI
         /// 지정한 월드 좌표를 루트 메뉴의 기준점으로 사용해 연다.
         /// </summary>
         // ------------------------------------------------------------
-        public void Open(Vector2 worldPosition, IEnumerable<XeriContextMenuItem> items)
+        public void Open(Vector2 worldPosition, IEnumerable<XeriContextMenuNode> nodes)
         {
-            OpenRoot(new Rect(worldPosition, Vector2.zero), items);
+            OpenRoot(new Rect(worldPosition, Vector2.zero), nodes);
         }
 
         // ------------------------------------------------------------
@@ -138,10 +138,10 @@ namespace inonego.Xeri.UI
         /// 지정한 월드 좌표의 영역 또는 점을 기준으로 루트 메뉴를 연다.
         /// </summary>
         // ------------------------------------------------------------
-        private void OpenRoot(Rect worldAnchor, IEnumerable<XeriContextMenuItem> items)
+        private void OpenRoot(Rect worldAnchor, IEnumerable<XeriContextMenuNode> nodes)
         {
             // 잘못된 경로는 패널 상태와 관계없이 호출한 쪽에서 바로 드러나게 먼저 푼다.
-            var tree = XeriContextMenuItem.Resolve(items);
+            var tree = XeriContextMenuNode.Resolve(nodes);
             Close();
             var root = owner.panel?.visualTree;
 
@@ -201,7 +201,7 @@ namespace inonego.Xeri.UI
         // ------------------------------------------------------------
         private XeriContextMenuLevel CreateLevel
         (
-            IReadOnlyList<XeriContextMenuItem> items, int depth,
+            IReadOnlyList<XeriContextMenuNode> nodes, int depth,
             Button parentButton, Rect anchorBounds, float crossOffset = 0f
         )
         {
@@ -212,9 +212,9 @@ namespace inonego.Xeri.UI
             {
                 var contentHeight = Metrics.ChromeHeight;
 
-                foreach (var item in items)
+                foreach (var node in nodes)
                 {
-                    if (item.Kind == XeriContextMenuItem.ItemKind.Separator)
+                    if (node.Kind == XeriContextMenuNode.NodeKind.Separator)
                     {
                         var separator = separatorPool.Acquire();
                         separator.AddToClassList("xeri-context-menu__separator");
@@ -228,10 +228,10 @@ namespace inonego.Xeri.UI
                         level.Separators.Add(separator);
                         contentHeight += Metrics.SeparatorHeight;
                     }
-                    else if (item.Kind == XeriContextMenuItem.ItemKind.Label)
+                    else if (node.Kind == XeriContextMenuNode.NodeKind.Label)
                     {
                         var label = labelPool.Acquire();
-                        label.text = item.Text;
+                        label.text = node.Text;
                         label.AddToClassList("xeri-context-menu__label-row");
                         label.style.height = Metrics.ActionHeight;
                         label.style.minHeight = Metrics.ActionHeight;
@@ -245,7 +245,7 @@ namespace inonego.Xeri.UI
                     }
                     else
                     {
-                        AppendAction(level, item);
+                        AppendAction(level, node);
                         contentHeight += Metrics.ActionHeight;
                     }
                 }
@@ -273,20 +273,20 @@ namespace inonego.Xeri.UI
         /// 명령 행의 표시 상태를 갱신하고 해당 메뉴에 연결한다.
         /// </summary>
         // ------------------------------------------------------------
-        private void AppendAction(XeriContextMenuLevel level, XeriContextMenuItem item)
+        private void AppendAction(XeriContextMenuLevel level, XeriContextMenuNode node)
         {
             var view = actionPool.Acquire();
 
             try
             {
-                var enabled = view.Bind(level, item);
+                var enabled = view.Bind(level, node);
                 level.Scroll.Add(view.Button);
                 level.Actions.Add(view);
 
                 if (enabled)
                 {
                     level.Buttons.Add(view.Button);
-                    level.Items.Add(view.Button, item);
+                    level.Nodes.Add(view.Button, node);
                 }
             }
             catch
@@ -337,7 +337,7 @@ namespace inonego.Xeri.UI
             level.Labels.Clear();
             level.Separators.Clear();
             level.Buttons.Clear();
-            level.Items.Clear();
+            level.Nodes.Clear();
             levelPool.Release(level);
         }
 
@@ -350,7 +350,7 @@ namespace inonego.Xeri.UI
         /// 포인터가 이동한 항목을 즉시 활성화한다.
         /// </summary>
         // ------------------------------------------------------------
-        internal void HandleItemPointerEnter(XeriContextMenuLevel level, Button button)
+        internal void HandleNodePointerEnter(XeriContextMenuLevel level, Button button)
         {
             if (levels.Count > level.Depth + 1
                 && levels[level.Depth + 1].ParentButton == button)
@@ -359,7 +359,7 @@ namespace inonego.Xeri.UI
                 return;
             }
 
-            SelectHoveredItem(level, button);
+            SelectHoveredNode(level, button);
         }
 
         // ------------------------------------------------------------
@@ -367,9 +367,9 @@ namespace inonego.Xeri.UI
         /// 포인터가 가리키는 항목을 선택하고 하위 메뉴를 갱신한다.
         /// </summary>
         // ------------------------------------------------------------
-        private void SelectHoveredItem(XeriContextMenuLevel level, Button button)
+        private void SelectHoveredNode(XeriContextMenuLevel level, Button button)
         {
-            if (button == null || !level.Items.TryGetValue(button, out var item))
+            if (button == null || !level.Nodes.TryGetValue(button, out var node))
             {
                 level.SetActive(null, false);
                 CloseLevelsFrom(level.Depth + 1);
@@ -378,9 +378,9 @@ namespace inonego.Xeri.UI
 
             level.SetActive(button, true);
 
-            if (item.Kind == XeriContextMenuItem.ItemKind.Submenu)
+            if (node.Kind == XeriContextMenuNode.NodeKind.Submenu)
             {
-                OpenSubmenu(level, button, item, false);
+                OpenSubmenu(level, button, node, false);
             }
             else
             {
@@ -399,7 +399,7 @@ namespace inonego.Xeri.UI
         // ------------------------------------------------------------
         internal void ToggleSubmenu
         (
-            XeriContextMenuLevel parent, Button button, XeriContextMenuItem item
+            XeriContextMenuLevel parent, Button button, XeriContextMenuNode node
         )
         {
             if (levels.Count > parent.Depth + 1
@@ -410,7 +410,7 @@ namespace inonego.Xeri.UI
                 return;
             }
 
-            OpenSubmenu(parent, button, item, true);
+            OpenSubmenu(parent, button, node, true);
         }
 
         // ------------------------------------------------------------
@@ -420,7 +420,7 @@ namespace inonego.Xeri.UI
         // ------------------------------------------------------------
         private void OpenSubmenu
         (
-            XeriContextMenuLevel parent, Button button, XeriContextMenuItem item, bool focusFirst
+            XeriContextMenuLevel parent, Button button, XeriContextMenuNode node, bool focusFirst
         )
         {
             if (levels.Count > parent.Depth + 1
@@ -436,7 +436,7 @@ namespace inonego.Xeri.UI
 
             var root = owner.panel?.visualTree;
 
-            if (root == null || item.Children.Count == 0)
+            if (root == null || node.Children.Count == 0)
             {
                 return;
             }
@@ -450,7 +450,7 @@ namespace inonego.Xeri.UI
             CloseLevelsFrom(parent.Depth + 1);
             var child = CreateLevel
             (
-                item.Children, parent.Depth + 1, button, parent.Bounds, crossOffset
+                node.Children, parent.Depth + 1, button, parent.Bounds, crossOffset
             );
 
             if (focusFirst)
@@ -509,7 +509,7 @@ namespace inonego.Xeri.UI
         /// 포커스가 옮겨진 항목에 속하지 않는 하위 메뉴를 정리한다.
         /// </summary>
         // ------------------------------------------------------------
-        internal void HandleItemFocusIn(XeriContextMenuLevel level, Button button)
+        internal void HandleNodeFocusIn(XeriContextMenuLevel level, Button button)
         {
             level.SetActive(button, false);
 
@@ -618,10 +618,10 @@ namespace inonego.Xeri.UI
         private bool TryOpenSubmenu(XeriContextMenuLevel level, IEventHandler target)
         {
             if (target is Button button
-                && level.Items.TryGetValue(button, out var item)
-                && item.Kind == XeriContextMenuItem.ItemKind.Submenu)
+                && level.Nodes.TryGetValue(button, out var node)
+                && node.Kind == XeriContextMenuNode.NodeKind.Submenu)
             {
-                OpenSubmenu(level, button, item, true);
+                OpenSubmenu(level, button, node, true);
                 return true;
             }
 

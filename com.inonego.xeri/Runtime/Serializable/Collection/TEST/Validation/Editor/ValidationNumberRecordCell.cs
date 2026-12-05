@@ -1,9 +1,9 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
-파일명 : ValidationNumberItemCell.cs
-수정일 : 2026-11-19
+파일명 : ValidationNumberRecordCell.cs
+수정일 : 2026-12-06
 
 # 설명
-수동 검증 씬에서 ValidationNumberItem을 숫자와 형식 배지로 그리는 셀 뷰 예시.
+수동 검증 씬에서 ValidationNumberRecord를 숫자와 형식 배지로 그리는 셀 뷰 예시.
 ========================================================================= BLOCK_HEADER_END */
 
 using System;
@@ -24,11 +24,11 @@ namespace inonego.Xeri.Serializable.Validation.Editor
 {
     // ============================================================
     /// <summary>
-    /// ValidationNumberItem 셀을 숫자와 형식 배지로 그리는 셀 뷰.
+    /// ValidationNumberRecord 셀을 숫자와 형식 배지로 그리는 셀 뷰.
     /// </summary>
     // ============================================================
-    [CustomCollectionCell(typeof(ValidationNumberItem))]
-    internal sealed class ValidationNumberItemCell : CollectionCellView
+    [CustomCollectionCell(typeof(ValidationNumberRecord))]
+    internal sealed class ValidationNumberRecordCell : CollectionCellView
     {
 
     #region 셀 UI
@@ -59,7 +59,7 @@ namespace inonego.Xeri.Serializable.Validation.Editor
         // ------------------------------------------------------------
         public override void BindCell(VisualElement element, SerializedProperty property)
         {
-            var value = property.FindPropertyRelative(nameof(ValidationNumberItem.Value)).intValue;
+            var value = property.FindPropertyRelative(nameof(ValidationNumberRecord.Value)).intValue;
             element.Q<Label>("value").text = value.ToString();
         }
 

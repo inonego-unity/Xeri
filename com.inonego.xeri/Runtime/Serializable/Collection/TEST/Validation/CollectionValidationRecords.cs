@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
-파일명 : CollectionValidationItems.cs
-수정일 : 2026-11-18
+파일명 : CollectionValidationRecords.cs
+수정일 : 2026-12-06
 
 # 설명
 컬렉션 Editor 수동 검증 씬에서 원소로 쓰는 검증용 타입.
@@ -19,7 +19,7 @@ namespace inonego.Xeri.Serializable.Validation
     /// SerializeReference 원소의 선언 형식. 형식 선택기 후보의 기준이 된다.
     /// </summary>
     // ============================================================
-    public interface IValidationItem
+    public interface IValidationRecord
     {
         string Describe();
     }
@@ -30,13 +30,13 @@ namespace inonego.Xeri.Serializable.Validation
     /// </summary>
     // ============================================================
     [Serializable]
-    public sealed class ValidationNumberItem : IValidationItem
+    public sealed class ValidationNumberRecord : IValidationRecord
     {
         public int Value;
 
-        public ValidationNumberItem() { }
+        public ValidationNumberRecord() { }
 
-        public ValidationNumberItem(int value)
+        public ValidationNumberRecord(int value)
         {
             Value = value;
         }
@@ -50,15 +50,15 @@ namespace inonego.Xeri.Serializable.Validation
     /// </summary>
     // ============================================================
     [Serializable]
-    public sealed class ValidationTextItem : IValidationItem
+    public sealed class ValidationTextRecord : IValidationRecord
     {
         public string Text = "TEXT";
         public ValidationKind Kind = ValidationKind.Alpha;
         public bool Enabled = true;
 
-        public ValidationTextItem() { }
+        public ValidationTextRecord() { }
 
-        public ValidationTextItem(string text, ValidationKind kind = ValidationKind.Alpha)
+        public ValidationTextRecord(string text, ValidationKind kind = ValidationKind.Alpha)
         {
             Text = text;
             Kind = kind;
@@ -73,16 +73,16 @@ namespace inonego.Xeri.Serializable.Validation
     /// </summary>
     // ============================================================
     [Serializable]
-    public sealed class ValidationGroupItem : IValidationItem
+    public sealed class ValidationGroupRecord : IValidationRecord
     {
         public string Name = "GROUP";
         public List<int> Values = new() { 1, 2, 3 };
         public GameObject Target;
         public Color Tint = Color.white;
 
-        public ValidationGroupItem() { }
+        public ValidationGroupRecord() { }
 
-        public ValidationGroupItem(string name, params int[] values)
+        public ValidationGroupRecord(string name, params int[] values)
         {
             Name = name;
             Values = new List<int>(values);

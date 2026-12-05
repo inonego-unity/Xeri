@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : PickerTableGridBinder.cs
-수정일 : 2026-11-23
+수정일 : 2026-12-06
 
 # 설명
 Picker 목록을 TableGrid(TableGridOptions.Picker())로 표시하고 표 입력을 PickerSession에 연결한다.
@@ -465,7 +465,7 @@ namespace inonego.Xeri.UI.Picker
             if (element is Label label)
             {
                 label.text = value.DisplayText ?? string.Empty;
-                label.EnableInClassList("xeri-picker__cell--disabled", IsDisabled(context.Item));
+                label.EnableInClassList("xeri-picker__cell--disabled", IsDisabled(context.Record));
             }
         }
 
@@ -474,9 +474,9 @@ namespace inonego.Xeri.UI.Picker
         /// 행 항목이 선택할 수 없는 entry인지 확인한다.
         /// </summary>
         // ------------------------------------------------------------
-        internal static bool IsDisabled(object item)
+        internal static bool IsDisabled(object record)
         {
-            return item is PickerEntry<TEntry, TValue> entry && !entry.IsEnabled;
+            return record is PickerEntry<TEntry, TValue> entry && !entry.IsEnabled;
         }
 
         // ------------------------------------------------------------
@@ -501,7 +501,7 @@ namespace inonego.Xeri.UI.Picker
     /// Picker entry 이미지 셀 뷰. 이미지가 없으면 회색 체커를 보인다.
     /// </summary>
     // ============================================================
-    internal sealed class PickerImageCellView<TEntry, TValue> : TableGridItemCellView
+    internal sealed class PickerImageCellView<TEntry, TValue> : TableGridRecordCellView
     {
 
     #region 셀 뷰
@@ -536,7 +536,7 @@ namespace inonego.Xeri.UI.Picker
             var image = element.Q<Image>();
             if (image == null) return;
 
-            var entry = context.Item as PickerEntry<TEntry, TValue>;
+            var entry = context.Record as PickerEntry<TEntry, TValue>;
             image.image = entry?.Image != null ? entry.Image : PickerDefaultTextures.GrayChecker;
             element.EnableInClassList("xeri-picker__cell--disabled", PickerTextCellView<TEntry, TValue>.IsDisabled(entry));
         }

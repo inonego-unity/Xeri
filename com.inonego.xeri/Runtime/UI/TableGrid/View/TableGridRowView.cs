@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TableGridRowView.cs
-수정일 : 2026-11-23
+수정일 : 2026-12-06
 
 # 설명
 가상화된 행 하나의 화면 요소. 고정 영역 쪽(끌기 손잡이 + 행 선택 칸 + 고정 열)과 스크롤 영역 쪽(나머지 열) 두 부분으로 나뉜다.
@@ -633,8 +633,8 @@ namespace inonego.Xeri.UI.TableGrid
         private void BindCell(CellSlot cell)
         {
             var canEdit = DataRowID != null && commands.CanEdit(cell.Column);
-            var context = new TableGridCellContext(Row.ID, Index, Row.Item, cell.Column, canEdit, cell);
-            cell.Column.BindCell(cell.Content, Row.Item, in context);
+            var context = new TableGridCellContext(Row.ID, Index, Row.Record, cell.Column, canEdit, cell);
+            cell.Column.BindCell(cell.Content, Row.Record, in context);
         }
 
         // ------------------------------------------------------------

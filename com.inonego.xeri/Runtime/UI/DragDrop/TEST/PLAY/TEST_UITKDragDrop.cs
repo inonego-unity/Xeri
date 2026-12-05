@@ -1,12 +1,12 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_UITKDragDrop.cs
-수정일 : 2026-11-03
+수정일 : 2026-12-06
 
 # 설명
 Runtime UI Toolkit DragDrop Manipulator 연결과 예외 종료 상태 테스트.
 
 # 테스트 구성
- L: UITK lifecycle
+ L: UITK Draggable 연결과 종료
  R: UITK resolver 등록
 ========================================================================= BLOCK_HEADER_END */
 

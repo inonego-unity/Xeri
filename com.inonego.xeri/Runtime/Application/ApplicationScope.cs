@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : ApplicationScope.cs
-수정일 : 2026-11-03
+수정일 : 2026-12-06
 
 # 설명
 Application 실행 범위의 소유 자원과 진행 작업을 관리한다.
@@ -51,7 +51,7 @@ namespace inonego.Xeri.Application
         {
             get
             {
-                lock (lifecycleSync)
+                lock (sync)
                 {
                     for (var scope = this; scope != null; scope = scope.parent)
                     {
@@ -72,7 +72,7 @@ namespace inonego.Xeri.Application
         {
             get
             {
-                lock (lifecycleSync)
+                lock (sync)
                 {
                     return operations.Count;
                 }
@@ -89,7 +89,7 @@ namespace inonego.Xeri.Application
         {
             get
             {
-                lock (lifecycleSync)
+                lock (sync)
                 {
                     return owned.Count + children.Count;
                 }
@@ -106,7 +106,7 @@ namespace inonego.Xeri.Application
         private readonly CancellationToken cancellationToken;
         private readonly ApplicationScope parent;
 
-        private static readonly object lifecycleSync = new();
+        private static readonly object sync = new();
         private static long nextOwnershipOrder;
         private readonly CancellationTokenSource cancellationSource;
         private readonly List<ApplicationScope> children = new();
@@ -154,7 +154,7 @@ namespace inonego.Xeri.Application
                 throw new ArgumentNullException(nameof(resource));
             }
 
-            lock (lifecycleSync)
+            lock (sync)
             {
                 RequireOpen();
                 if (owned.Exists(entry => ReferenceEquals(entry.Resource, resource)))
@@ -184,7 +184,7 @@ namespace inonego.Xeri.Application
                 throw new ArgumentNullException(nameof(closeAsync));
             }
 
-            lock (lifecycleSync)
+            lock (sync)
             {
                 RequireOpen();
                 var ownership = new Ownership();
@@ -205,7 +205,7 @@ namespace inonego.Xeri.Application
         // ------------------------------------------------------------
         public ApplicationScope CreateChild()
         {
-            lock (lifecycleSync)
+            lock (sync)
             {
                 RequireOpen();
                 var child = new ApplicationScope(this);
@@ -244,7 +244,7 @@ namespace inonego.Xeri.Application
             }
 
             // 모든 Scope의 소유권 변경과 종료 진입은 같은 경계에서 직렬화한다.
-            lock (lifecycleSync)
+            lock (sync)
             {
                 RequireOpen();
                 destination.RequireOpen();
@@ -287,7 +287,7 @@ namespace inonego.Xeri.Application
         public Task RequestCancellationAsync()
         {
             TaskCompletionSource<bool> promise;
-            lock (lifecycleSync)
+            lock (sync)
             {
                 if (cancellationPromise != null) return cancellationPromise.Task;
 
@@ -329,7 +329,7 @@ namespace inonego.Xeri.Application
                 throw new ArgumentNullException(nameof(task));
             }
 
-            lock (lifecycleSync)
+            lock (sync)
             {
                 RequireOpen();
                 if (cancellationPromise != null || cancellationSource.IsCancellationRequested)
@@ -343,7 +343,7 @@ namespace inonego.Xeri.Application
                 (
                     completed =>
                     {
-                        lock (lifecycleSync)
+                        lock (sync)
                         {
                             if (completed.IsFaulted)
                             {
@@ -378,7 +378,7 @@ namespace inonego.Xeri.Application
             HashSet<ApplicationScope> closing;
             Task completion;
 
-            lock (lifecycleSync)
+            lock (sync)
             {
                 if (closePromise != null) return closePromise.Task;
 
@@ -431,7 +431,7 @@ namespace inonego.Xeri.Application
             {
                 // 트리 전체 작업이 끝나기 전에는 어느 Scope의 자원도 해제하지 않는다.
                 Task[] pending;
-                lock (lifecycleSync)
+                lock (sync)
                 {
                     var tasks = new List<Task>();
                     var scopes = new Stack<ApplicationScope>();
@@ -518,7 +518,7 @@ namespace inonego.Xeri.Application
                     }
                 }
 
-                lock (lifecycleSync)
+                lock (sync)
                 {
                     failures.AddRange(operationFailures);
                     operationFailures.Clear();
@@ -540,7 +540,7 @@ namespace inonego.Xeri.Application
                     }
                 }
 
-                lock (lifecycleSync)
+                lock (sync)
                 {
                     owned.Clear();
                     children.Clear();

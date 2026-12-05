@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : BuildProfileWindowExtender.cs
-수정일 : 2026-11-18
+수정일 : 2026-12-06
 
 # 설명
 Unity Build Profile 창의 Scene List 영역에 BootStrapper 설정 버튼과 상태 표시를 추가한다.
@@ -396,9 +396,9 @@ namespace inonego.Xeri.Bootstrapper.Editor
             // 저장하는 Build Index는 Player에 포함되는 활성 Scene 순서와 일치해야 한다.
             var scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).ToArray();
             var clearLabel = isBootstrapper ? "Clear Bootstrapper Scene" : "Clear Init Scene";
-            var items = new List<XeriContextMenuItem>
+            var nodes = new List<XeriContextMenuNode>
             {
-                XeriContextMenuItem.Command
+                XeriContextMenuNode.Command
                 (
                     clearLabel,
                     () =>
@@ -411,14 +411,14 @@ namespace inonego.Xeri.Bootstrapper.Editor
 
             if (scenes.Length > 0)
             {
-                items.Add(XeriContextMenuItem.Separator());
+                nodes.Add(XeriContextMenuNode.Separator());
                 for (var index = 0; index < scenes.Length; index++)
                 {
                     var sceneIndex = index;
                     var sceneName = Path.GetFileNameWithoutExtension(scenes[index].path);
-                    items.Add
+                    nodes.Add
                     (
-                        XeriContextMenuItem.Command
+                        XeriContextMenuNode.Command
                         (
                             $"[{sceneIndex}] {sceneName}",
                             () =>
@@ -431,7 +431,7 @@ namespace inonego.Xeri.Bootstrapper.Editor
                 }
             }
 
-            new XeriContextMenu(anchor).OpenBelow(items);
+            new XeriContextMenu(anchor).OpenBelow(nodes);
         }
 
         // ------------------------------------------------------------

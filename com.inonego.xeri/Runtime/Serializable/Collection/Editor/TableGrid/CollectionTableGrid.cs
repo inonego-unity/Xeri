@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : CollectionTableGrid.cs
-수정일 : 2026-11-23
+수정일 : 2026-12-06
 
 # 설명
 컬렉션 편집 세션을 Inspector 표(TableGrid, TableGridOptions.Inspector())로 보여 준다.
@@ -78,7 +78,7 @@ namespace inonego.Xeri.Serializable.Editor
         /// <br/> 셀 상태는 셀 요소의 CellBinding에 두고 이 뷰는 열마다 하나를 공유한다.
         /// </summary>
         // ================================================================================
-        private sealed class CellView : TableGridItemCellView
+        private sealed class CellView : TableGridRecordCellView
         {
             private readonly CollectionTableGrid owner;
             private readonly CollectionColumn column;
@@ -648,7 +648,7 @@ namespace inonego.Xeri.Serializable.Editor
 
         private void BindCell(CellBinding binding, in TableGridCellContext context)
         {
-            if (!(context.Item is int sourceIndex) || sourceIndex < 0 || sourceIndex >= source.Count)
+            if (!(context.Record is int sourceIndex) || sourceIndex < 0 || sourceIndex >= source.Count)
             {
                 UnbindCell(binding);
                 return;
@@ -1739,40 +1739,40 @@ namespace inonego.Xeri.Serializable.Editor
 
             void Run(Action execute) => ExecuteContextRowAction(sourceIndex, originalMark, rowLocator, execute);
 
-            var items = new List<XeriContextMenuItem>
+            var nodes = new List<XeriContextMenuNode>
             {
-                XeriContextMenuItem.Command
+                XeriContextMenuNode.Command
                 (
                     "행 복제", () => Run(HandleDuplicateSelected),
                     enabled: canEdit && kind.Supports(CollectionEdits.Duplicate), shortcut: XeriShortcutKeys.Format(KeyCode.D, action: true)
                 ),
-                XeriContextMenuItem.Separator(),
-                XeriContextMenuItem.Command("행 전체 복사", () => Run(HandleCopySelected), enabled: hasSelection, shortcut: XeriShortcutKeys.Format(KeyCode.C, action: true)),
-                XeriContextMenuItem.Command("행 전체 붙여넣기", () => Run(HandlePasteSelected), enabled: canPaste, shortcut: XeriShortcutKeys.Format(KeyCode.V, action: true)),
-                XeriContextMenuItem.Separator(),
-                XeriContextMenuItem.Command
+                XeriContextMenuNode.Separator(),
+                XeriContextMenuNode.Command("행 전체 복사", () => Run(HandleCopySelected), enabled: hasSelection, shortcut: XeriShortcutKeys.Format(KeyCode.C, action: true)),
+                XeriContextMenuNode.Command("행 전체 붙여넣기", () => Run(HandlePasteSelected), enabled: canPaste, shortcut: XeriShortcutKeys.Format(KeyCode.V, action: true)),
+                XeriContextMenuNode.Separator(),
+                XeriContextMenuNode.Command
                 (
                     "위로 이동", () => Run(() => HandleMoveSelected(-1)),
                     enabled: hasSelection && CanMoveSelected(-1, out _), shortcut: XeriShortcutKeys.Format(KeyCode.UpArrow, alt: true)
                 ),
-                XeriContextMenuItem.Command
+                XeriContextMenuNode.Command
                 (
                     "아래로 이동", () => Run(() => HandleMoveSelected(1)),
                     enabled: hasSelection && CanMoveSelected(1, out _), shortcut: XeriShortcutKeys.Format(KeyCode.DownArrow, alt: true)
                 ),
-                XeriContextMenuItem.Command
+                XeriContextMenuNode.Command
                 (
                     "위치로 이동...", () => Run(OpenMoveIndex),
                     enabled: canEdit && kind.CanReorder && !IsSearching
                 ),
-                XeriContextMenuItem.Separator(),
-                XeriContextMenuItem.Command
+                XeriContextMenuNode.Separator(),
+                XeriContextMenuNode.Command
                 (
                     "행 삭제", () => Run(HandleRemove),
                     enabled: canEdit && kind.Supports(CollectionEdits.Remove), shortcut: deleteShortcut
                 ),
             };
-            rowContextMenu.Open(worldPosition, items);
+            rowContextMenu.Open(worldPosition, nodes);
         }
 
         // ------------------------------------------------------------
@@ -2015,16 +2015,16 @@ namespace inonego.Xeri.Serializable.Editor
         {
             var current = Session.Validate();
             var canRemove = !isReadOnly && kind.Supports(CollectionEdits.Remove);
-            var items = new List<XeriContextMenuItem>
+            var nodes = new List<XeriContextMenuNode>
             {
-                XeriContextMenuItem.Command("모든 항목 삭제", HandleClear, enabled: canRemove && source.Count > 0),
-                XeriContextMenuItem.Command
+                XeriContextMenuNode.Command("모든 항목 삭제", HandleClear, enabled: canRemove && source.Count > 0),
+                XeriContextMenuNode.Command
                 (
                     "무효한 항목 정리", HandleRemoveInvalid, enabled: canRemove && current.InvalidRows.Count > 0
                 ),
             };
-            AppendPopulateItems(items);
-            collectionActionsMenu.OpenBelow(items);
+            AppendPopulateNodes(nodes);
+            collectionActionsMenu.OpenBelow(nodes);
         }
 
         private void HandleClear()
@@ -2050,7 +2050,7 @@ namespace inonego.Xeri.Serializable.Editor
         /// 정수·열거형 키 컬렉션에 키 자동 채우기 명령을 추가한다.
         /// </summary>
         // ------------------------------------------------------------
-        private void AppendPopulateItems(List<XeriContextMenuItem> items)
+        private void AppendPopulateNodes(List<XeriContextMenuNode> nodes)
         {
             var keyType = kind.KeyColumn?.ValueType;
             if (isReadOnly || !kind.Supports(CollectionEdits.KeySet) || keyType == null)
@@ -2072,10 +2072,10 @@ namespace inonego.Xeri.Serializable.Editor
                 return;
             }
 
-            items.Add(XeriContextMenuItem.Separator());
-            items.Add(XeriContextMenuItem.Command("키 자동 채우기/추가", () => execute(CollectionKeySetOperation.Add)));
-            items.Add(XeriContextMenuItem.Command("키 자동 채우기/제거", () => execute(CollectionKeySetOperation.Remove)));
-            items.Add(XeriContextMenuItem.Command("키 자동 채우기/지정 범위만 유지", () => execute(CollectionKeySetOperation.Confine)));
+            nodes.Add(XeriContextMenuNode.Separator());
+            nodes.Add(XeriContextMenuNode.Command("키 자동 채우기/추가", () => execute(CollectionKeySetOperation.Add)));
+            nodes.Add(XeriContextMenuNode.Command("키 자동 채우기/제거", () => execute(CollectionKeySetOperation.Remove)));
+            nodes.Add(XeriContextMenuNode.Command("키 자동 채우기/지정 범위만 유지", () => execute(CollectionKeySetOperation.Confine)));
         }
 
         private static IReadOnlyList<object> GetEnumKeys(Type enumType)

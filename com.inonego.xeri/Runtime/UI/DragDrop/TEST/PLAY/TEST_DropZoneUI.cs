@@ -1,13 +1,13 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_DropZoneUI.cs
-수정일 : 2026-09-17
+수정일 : 2026-12-06
 
 # 설명
 DropZoneUI Play Mode 통합 테스트.
 새 Core DropZone과 DragDropCoordinator 기반 라우팅을 검증한다.
 
 # 테스트 구성
- L: UGUI DropZone 등록 lifecycle
+ L: UGUI DropZone 등록·해제
  R: UGUI Drop 라우팅
 ========================================================================= BLOCK_HEADER_END */
 

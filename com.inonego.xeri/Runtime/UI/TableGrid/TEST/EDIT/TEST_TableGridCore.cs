@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_TableGridCore.cs
-수정일 : 2026-11-23
+수정일 : 2026-12-06
 
 # 설명
 TableGrid 동기 소스 조회·안정적 행 식별·행 항목·검색·결과 변경 때 선택 규칙·설정 검증 계약을 확인한다.
@@ -134,9 +134,9 @@ namespace inonego.Xeri.TEST.UI._TableGrid
 
             Assert.AreEqual(3, source.Count);
             Assert.AreEqual("row-b", source.GetRow(1).ID);
-            Assert.AreSame(data[1], source.GetRow(1).Item);
+            Assert.AreSame(data[1], source.GetRow(1).Record);
             Assert.AreSame(source.GetRow(1), source.GetRow(1));
-            Assert.AreEqual("ROW-B", NameColumn().GetText(source.GetRow(1).Item));
+            Assert.AreEqual("ROW-B", NameColumn().GetText(source.GetRow(1).Record));
             Assert.AreEqual(2, source.IndexOf("row-c"));
             Assert.AreEqual(-1, source.IndexOf("missing"));
             Assert.AreEqual(-1, source.IndexOf(null));
@@ -185,7 +185,7 @@ namespace inonego.Xeri.TEST.UI._TableGrid
 
             Assert.AreEqual(-1, grid.IndexOf("row-b"));
             Assert.AreEqual(1, grid.IndexOf("row-z"));
-            Assert.AreSame(data[1], grid.GetRow(1).Item);
+            Assert.AreSame(data[1], grid.GetRow(1).Record);
         }
 
     #endregion
@@ -1248,15 +1248,15 @@ namespace inonego.Xeri.TEST.UI._TableGrid
         [Test]
         public void TableGridRow_항목을_그대로_보관한다()
         {
-            var item = new SampleRow("stable-id", "Original");
-            var row = new TableGridRow("stable-id", item);
+            var record = new SampleRow("stable-id", "Original");
+            var row = new TableGridRow("stable-id", record);
             var header = new TableGridRow("header", "제목", TableGridRowKind.GroupHeader);
 
-            Assert.AreSame(item, row.Item);
+            Assert.AreSame(record, row.Record);
             Assert.AreEqual(TableGridRowKind.Data, row.Kind);
             Assert.AreEqual(string.Empty, row.Title);
             Assert.AreEqual("제목", header.Title);
-            Assert.Throws<ArgumentException>(() => new TableGridRow(" ", item));
+            Assert.Throws<ArgumentException>(() => new TableGridRow(" ", record));
         }
 
         // ------------------------------------------------------------
@@ -1288,16 +1288,16 @@ namespace inonego.Xeri.TEST.UI._TableGrid
             {
                 new TableGridColumn<string, string>
                 (
-                    "name", "이름", item => item, TableGridFormats.Text, TableGridColumnLayout.Fixed(80f)
+                    "name", "이름", record => record, TableGridFormats.Text, TableGridColumnLayout.Fixed(80f)
                 ),
             };
             grid.SetColumns(columns);
 
-            var items = new[]
+            var records = new[]
             {
                 "A", "B", "C",
             };
-            grid.SetSource(new TableGridListSource<string>(items, item => item));
+            grid.SetSource(new TableGridListSource<string>(records, record => record));
             return grid;
         }
 

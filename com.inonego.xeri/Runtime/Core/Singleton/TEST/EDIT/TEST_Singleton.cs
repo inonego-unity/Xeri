@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_Singleton.cs
-수정일 : 2026-08-03
+수정일 : 2026-12-06
 
 # 설명
 Singleton<T> 정적 API 래퍼 스모크 테스트.
@@ -36,10 +36,10 @@ namespace inonego.Xeri.TEST.Core._Singleton
         /// 테스트 전용 Singleton 파생 더미 타입.
         /// </summary>
         // ============================================================
-        private class SingletonItem : Singleton<SingletonItem>
+        private class SingletonDummy : Singleton<SingletonDummy>
         {
             public string Name;
-            public SingletonItem(string name) { Name = name; }
+            public SingletonDummy(string name) { Name = name; }
         }
 
     #endregion
@@ -54,7 +54,7 @@ namespace inonego.Xeri.TEST.Core._Singleton
         [SetUp]
         public void SetUp()
         {
-            Singleton<SingletonItem>.Clear();
+            Singleton<SingletonDummy>.Clear();
         }
 
     #endregion
@@ -64,30 +64,30 @@ namespace inonego.Xeri.TEST.Core._Singleton
         [Test]
         public void TEST_Singleton_정적_위임_스모크()
         {
-            var main = new SingletonItem("Main");
-            var sub  = new SingletonItem("Sub");
-            var contender = new SingletonItem("Contender");
+            var main = new SingletonDummy("Main");
+            var sub  = new SingletonDummy("Sub");
+            var contender = new SingletonDummy("Contender");
 
-            Assert.IsFalse(Singleton<SingletonItem>.TryCurrent(out _), "등록 전에는 false이어야 합니다");
+            Assert.IsFalse(Singleton<SingletonDummy>.TryCurrent(out _), "등록 전에는 false이어야 합니다");
 
-            Assert.IsTrue(Singleton<SingletonItem>.TryRegister(main));
-            Assert.IsFalse(Singleton<SingletonItem>.TryRegister(contender));
-            Singleton<SingletonItem>.Register("SUB", sub);
+            Assert.IsTrue(Singleton<SingletonDummy>.TryRegister(main));
+            Assert.IsFalse(Singleton<SingletonDummy>.TryRegister(contender));
+            Singleton<SingletonDummy>.Register("SUB", sub);
 
-            Assert.AreSame(main, Singleton<SingletonItem>.Current);
+            Assert.AreSame(main, Singleton<SingletonDummy>.Current);
 
-            Assert.IsTrue(Singleton<SingletonItem>.TryCurrent(out var current));
+            Assert.IsTrue(Singleton<SingletonDummy>.TryCurrent(out var current));
             Assert.AreSame(main, current);
 
-            Assert.AreSame(sub, Singleton<SingletonItem>.Named["SUB"]);
-            Assert.IsTrue(Singleton<SingletonItem>.Named.Has("SUB"));
+            Assert.AreSame(sub, Singleton<SingletonDummy>.Named["SUB"]);
+            Assert.IsTrue(Singleton<SingletonDummy>.Named.Has("SUB"));
 
-            using (Singleton<SingletonItem>.Scope("SUB"))
+            using (Singleton<SingletonDummy>.Scope("SUB"))
             {
-                Assert.AreSame(sub, Singleton<SingletonItem>.Current);
+                Assert.AreSame(sub, Singleton<SingletonDummy>.Current);
             }
 
-            Assert.AreSame(main, Singleton<SingletonItem>.Current);
+            Assert.AreSame(main, Singleton<SingletonDummy>.Current);
         }
 
     #endregion
@@ -97,13 +97,13 @@ namespace inonego.Xeri.TEST.Core._Singleton
         [Test]
         public void TEST_Singleton_Clear_모든_슬롯_제거()
         {
-            Singleton<SingletonItem>.Register(new SingletonItem("Main"));
-            Singleton<SingletonItem>.Register("SLOT", new SingletonItem("Slot"));
+            Singleton<SingletonDummy>.Register(new SingletonDummy("Main"));
+            Singleton<SingletonDummy>.Register("SLOT", new SingletonDummy("Slot"));
 
-            Singleton<SingletonItem>.Clear();
+            Singleton<SingletonDummy>.Clear();
 
-            Assert.IsFalse(Singleton<SingletonItem>.TryCurrent(out _));
-            Assert.IsFalse(Singleton<SingletonItem>.Named.Has("SLOT"));
+            Assert.IsFalse(Singleton<SingletonDummy>.TryCurrent(out _));
+            Assert.IsFalse(Singleton<SingletonDummy>.Named.Has("SLOT"));
         }
 
     #endregion

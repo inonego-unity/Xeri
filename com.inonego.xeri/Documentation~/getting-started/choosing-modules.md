@@ -55,7 +55,7 @@ Xeri는 하나의 거대한 Runtime을 강제하지 않습니다. 해결하려�
 | 값 범위와 증감을 표시하는 막대 | UI / Bar |
 | 휠 클릭 자동 스크롤 | UI / Auto Scroll |
 | 하위 메뉴·단축키를 표시하는 컨텍스트 메뉴 | UI / ContextMenu |
-| 앵커 팝업 배치와 Picker/Editor 공통 표시 기반 | UI / Popup (공통 인프라, Application UI lifecycle은 Xeri UIFrame 담당) |
+| 앵커 팝업 배치와 Picker/Editor 공통 표시 기반 | UI / Popup (공통 인프라, Application UI를 열고 닫는 일은 Xeri UIFrame 담당) |
 | 월드 값을 화면 위치로 반복 반영 | Tracking |
 | 대량 Mesh의 `RenderMeshInstanced` 제출 | Rendering / Instancing |
 

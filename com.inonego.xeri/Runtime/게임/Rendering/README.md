@@ -15,7 +15,7 @@ Xeri Rendering은 Runtime 렌더링을 위한 제한된 공통 보조 기능을 
 - 표시 데이터와 Scene GameObject 수를 분리하고 싶을 때
 - 데이터 변경 시 batch snapshot을 만들고 frame에서는 제출만 하고 싶을 때
 
-Per-instance transparent sorting이나 독립 Renderer lifecycle이 핵심이면 다른 렌더링 경로를 사용합니다. 실제 흐름은 [Instanced Renderer 구성하기](../../../Documentation~/guides/rendering/build-instanced-renderer.md)를 참고합니다.
+Per-instance transparent sorting이나 Renderer를 따로 만들고 없애는 것이 핵심이면 다른 렌더링 경로를 사용합니다. 실제 흐름은 [Instanced Renderer 구성하기](../../../Documentation~/guides/rendering/build-instanced-renderer.md)를 참고합니다.
 
 ## 어디서 시작하는가
 

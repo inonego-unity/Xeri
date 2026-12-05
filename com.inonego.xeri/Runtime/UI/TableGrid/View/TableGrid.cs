@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TableGrid.cs
-수정일 : 2026-11-23
+수정일 : 2026-12-06
 
 # 설명
 UI Toolkit 범용 표의 공개 진입점. 상태(TableGridModel), 기하(TableGridGeometry),
@@ -701,8 +701,8 @@ namespace inonego.Xeri.UI.TableGrid
                 }
 
                 // 셀 뷰가 정한 폭이 있으면 글자 대신 쓴다.
-                var context = new TableGridCellContext(row.ID, index, row.Item, column, false, null);
-                var viewWidth = column.MeasureCell(row.Item, in context);
+                var context = new TableGridCellContext(row.ID, index, row.Record, column, false, null);
+                var viewWidth = column.MeasureCell(row.Record, in context);
                 if (viewWidth.HasValue)
                 {
                     sampled++;
@@ -710,7 +710,7 @@ namespace inonego.Xeri.UI.TableGrid
                     continue;
                 }
 
-                var text = column.GetText(row.Item);
+                var text = column.GetText(row.Record);
                 if (measurer == null || string.IsNullOrEmpty(text))
                 {
                     continue;
@@ -1558,19 +1558,19 @@ namespace inonego.Xeri.UI.TableGrid
         /// <br/> 같은 표에서 잘라낸 행은 "잘라낸 행 삽입", 복사한 행·밖의 글자는 "복사한 행 삽입"이다.
         /// </summary>
         // --------------------------------------------------------------------------------
-        private XeriContextMenuItem CreateInsertPasteItem()
+        private XeriContextMenuNode CreateInsertPasteNode()
         {
             var text = GUIUtility.systemCopyBuffer;
             var hasTarget = FindTopRowID() != null;
             if (IsCutRows(text))
             {
                 return CanReorderRows
-                    ? XeriContextMenuItem.Command("잘라낸 행 삽입", () => InsertClipboardRows(), enabled: hasTarget)
+                    ? XeriContextMenuNode.Command("잘라낸 행 삽입", () => InsertClipboardRows(), enabled: hasTarget)
                     : null;
             }
 
             return CanInsertCopiedRows(text)
-                ? XeriContextMenuItem.Command("복사한 행 삽입", () => InsertClipboardRows(), enabled: hasTarget)
+                ? XeriContextMenuNode.Command("복사한 행 삽입", () => InsertClipboardRows(), enabled: hasTarget)
                 : null;
         }
 
@@ -1821,9 +1821,9 @@ namespace inonego.Xeri.UI.TableGrid
             var pasteTarget = cellTarget || (editing && current.Kind == TableGridSelectionKind.Row);
             var rowCut = current.Kind == TableGridSelectionKind.Row && CanCutRows;
 
-            var items = new List<XeriContextMenuItem>
+            var nodes = new List<XeriContextMenuNode>
             {
-                XeriContextMenuItem.Command
+                XeriContextMenuNode.Command
                 (
                     "복사", () => CopySelection(false), enabled: hasSelection, shortcut: XeriShortcutKeys.Format(KeyCode.C, action: true)
                 ),
@@ -1832,67 +1832,67 @@ namespace inonego.Xeri.UI.TableGrid
             // 열 이름 포함 복사·빠른 이동은 작업공간 도구다.
             if (Options.IsWorkspace)
             {
-                items.Add(XeriContextMenuItem.Command("열 이름 포함 복사", () => CopySelection(true), enabled: hasSelection));
+                nodes.Add(XeriContextMenuNode.Command("열 이름 포함 복사", () => CopySelection(true), enabled: hasSelection));
             }
 
-            items.Add(XeriContextMenuItem.Command("잘라내기", () => CutSelection(), enabled: cellTarget || rowCut, shortcut: XeriShortcutKeys.Format(KeyCode.X, action: true)));
-            items.Add(XeriContextMenuItem.Command("붙여넣기", () => PasteClipboard(), enabled: pasteTarget, shortcut: XeriShortcutKeys.Format(KeyCode.V, action: true)));
-            var insertPaste = CreateInsertPasteItem();
+            nodes.Add(XeriContextMenuNode.Command("잘라내기", () => CutSelection(), enabled: cellTarget || rowCut, shortcut: XeriShortcutKeys.Format(KeyCode.X, action: true)));
+            nodes.Add(XeriContextMenuNode.Command("붙여넣기", () => PasteClipboard(), enabled: pasteTarget, shortcut: XeriShortcutKeys.Format(KeyCode.V, action: true)));
+            var insertPaste = CreateInsertPasteNode();
             if (insertPaste != null)
             {
-                items.Add(insertPaste);
+                nodes.Add(insertPaste);
             }
 
-            items.Add(XeriContextMenuItem.Separator());
-            items.Add
+            nodes.Add(XeriContextMenuNode.Separator());
+            nodes.Add
             (
                 rows
-                    ? XeriContextMenuItem.Command("선택한 행 삭제", () => RequestDeleteSelectedRows(), shortcut: XeriShortcutKeys.Format(KeyCode.Delete))
-                    : XeriContextMenuItem.Command("선택한 셀 지우기", () => ClearSelectedValues(), enabled: cellTarget, shortcut: XeriShortcutKeys.Format(KeyCode.Delete))
+                    ? XeriContextMenuNode.Command("선택한 행 삭제", () => RequestDeleteSelectedRows(), shortcut: XeriShortcutKeys.Format(KeyCode.Delete))
+                    : XeriContextMenuNode.Command("선택한 셀 지우기", () => ClearSelectedValues(), enabled: cellTarget, shortcut: XeriShortcutKeys.Format(KeyCode.Delete))
             );
 
-            AddRowInsertItems(items);
-            AddRowMoveItems(items);
+            AddRowInsertNodes(nodes);
+            AddRowMoveNodes(nodes);
 
             if (Options.IsWorkspace)
             {
-                items.Add(XeriContextMenuItem.Separator());
-                items.Add(XeriContextMenuItem.Command("빠른 이동", OpenJump, shortcut: XeriShortcutKeys.Format(TableGridKeyboardInput.JUMP_KEY, action: true)));
+                nodes.Add(XeriContextMenuNode.Separator());
+                nodes.Add(XeriContextMenuNode.Command("빠른 이동", OpenJump, shortcut: XeriShortcutKeys.Format(TableGridKeyboardInput.JUMP_KEY, action: true)));
             }
 
-            bodyMenu.Open(position, items);
+            bodyMenu.Open(position, nodes);
         }
 
-        private void AddRowInsertItems(List<XeriContextMenuItem> items)
+        private void AddRowInsertNodes(List<XeriContextMenuNode> nodes)
         {
             if (!CanAddRows || FindTopRowID() == null)
             {
                 return;
             }
 
-            items.Add(XeriContextMenuItem.Separator());
-            items.Add(XeriContextMenuItem.Command("위에 행 삽입", () => RequestAddRow(TableGridAddPosition.Before)));
-            items.Add(XeriContextMenuItem.Command("아래에 행 삽입", () => RequestAddRow(TableGridAddPosition.After)));
+            nodes.Add(XeriContextMenuNode.Separator());
+            nodes.Add(XeriContextMenuNode.Command("위에 행 삽입", () => RequestAddRow(TableGridAddPosition.Before)));
+            nodes.Add(XeriContextMenuNode.Command("아래에 행 삽입", () => RequestAddRow(TableGridAddPosition.After)));
         }
 
-        private void AddRowMoveItems(List<XeriContextMenuItem> items)
+        private void AddRowMoveNodes(List<XeriContextMenuNode> nodes)
         {
             var current = model.Selection.Current;
             var hasRows = current.Kind == TableGridSelectionKind.Row || model.Selection.ActiveRow >= 0;
             if (CanReorderRows && hasRows)
             {
-                items.Add(XeriContextMenuItem.Separator());
-                items.Add(XeriContextMenuItem.Command("위로 이동", () => RequestRowMove(TableGridRowMove.Up, TableGridMoveSource.Menu), shortcut: XeriShortcutKeys.Format(KeyCode.UpArrow, alt: true)));
-                items.Add(XeriContextMenuItem.Command("아래로 이동", () => RequestRowMove(TableGridRowMove.Down, TableGridMoveSource.Menu), shortcut: XeriShortcutKeys.Format(KeyCode.DownArrow, alt: true)));
-                items.Add(XeriContextMenuItem.Command("맨 위로 이동", () => RequestRowMove(TableGridRowMove.Top, TableGridMoveSource.Menu), shortcut: XeriShortcutKeys.Format(KeyCode.Home, alt: true)));
-                items.Add(XeriContextMenuItem.Command("맨 아래로 이동", () => RequestRowMove(TableGridRowMove.Bottom, TableGridMoveSource.Menu), shortcut: XeriShortcutKeys.Format(KeyCode.End, alt: true)));
-                items.Add(XeriContextMenuItem.Command("위치로 이동...", PromptRowMovePosition));
+                nodes.Add(XeriContextMenuNode.Separator());
+                nodes.Add(XeriContextMenuNode.Command("위로 이동", () => RequestRowMove(TableGridRowMove.Up, TableGridMoveSource.Menu), shortcut: XeriShortcutKeys.Format(KeyCode.UpArrow, alt: true)));
+                nodes.Add(XeriContextMenuNode.Command("아래로 이동", () => RequestRowMove(TableGridRowMove.Down, TableGridMoveSource.Menu), shortcut: XeriShortcutKeys.Format(KeyCode.DownArrow, alt: true)));
+                nodes.Add(XeriContextMenuNode.Command("맨 위로 이동", () => RequestRowMove(TableGridRowMove.Top, TableGridMoveSource.Menu), shortcut: XeriShortcutKeys.Format(KeyCode.Home, alt: true)));
+                nodes.Add(XeriContextMenuNode.Command("맨 아래로 이동", () => RequestRowMove(TableGridRowMove.Bottom, TableGridMoveSource.Menu), shortcut: XeriShortcutKeys.Format(KeyCode.End, alt: true)));
+                nodes.Add(XeriContextMenuNode.Command("위치로 이동...", PromptRowMovePosition));
             }
 
             if (CanApplySortOrder)
             {
-                items.Add(XeriContextMenuItem.Separator());
-                items.Add(XeriContextMenuItem.Command("정렬 순서를 데이터에 적용", RequestApplySortOrder));
+                nodes.Add(XeriContextMenuNode.Separator());
+                nodes.Add(XeriContextMenuNode.Command("정렬 순서를 데이터에 적용", RequestApplySortOrder));
             }
         }
 

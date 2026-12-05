@@ -1,11 +1,11 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TableGridCellView.cs
-수정일 : 2026-11-24
+수정일 : 2026-12-06
 
 # 설명
 셀 값을 화면에 보이는 셀 뷰 계약을 정의한다. 셀 뷰는 기본 셀 뷰(값 규칙 글자 Label, 선택형 칩)만 대체하고
 데이터를 바꾸지 않는다. 값을 받아 그리는 TableGridCellView<TValue>와,
-값 없이 행 항목·문맥으로 그리는 TableGridItemCellView 둘 중 하나를 상속한다.
+값 없이 행 항목·문맥으로 그리는 TableGridRecordCellView 둘 중 하나를 상속한다.
 
 # 특이사항, 제약사항
 셀 뷰는 상태를 두지 않는다(열의 모든 셀이 공유한다). 셀마다 다른 상태는 MakeCell이 만든 요소에 둔다.
@@ -134,7 +134,7 @@ namespace inonego.Xeri.UI.TableGrid
     /// <br/> SerializedProperty Inline 셀, 장식 열처럼 열 값보다 행 항목을 직접 다룰 때 쓴다.
     /// </summary>
     // ================================================================================
-    public abstract class TableGridItemCellView : TableGridCellView
+    public abstract class TableGridRecordCellView : TableGridCellView
     {
 
     #region 셀 뷰

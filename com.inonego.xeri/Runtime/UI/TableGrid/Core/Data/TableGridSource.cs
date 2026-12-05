@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TableGridSource.cs
-수정일 : 2026-11-22
+수정일 : 2026-12-06
 
 # 설명
 표가 행을 묻는 동기 소스 계약과 로컬 목록 파이프라인(검색 → 필터 → 정렬) source를 정의한다.
@@ -135,9 +135,9 @@ namespace inonego.Xeri.UI.TableGrid
         /// 고른 열의 글자를 공백으로 이은 검색 글자가 검색 글자를 포함하면 true다.
         /// </summary>
         // ----------------------------------------------------------------------
-        public static bool Matches(object item, string text, IReadOnlyList<TableGridColumn> columns)
+        public static bool Matches(object record, string text, IReadOnlyList<TableGridColumn> columns)
         {
-            return SearchTextUtility.Matches(BuildText(item, columns, new StringBuilder()), text);
+            return SearchTextUtility.Matches(BuildText(record, columns, new StringBuilder()), text);
         }
 
         // ------------------------------------------------------------
@@ -145,14 +145,14 @@ namespace inonego.Xeri.UI.TableGrid
         /// 고른 열의 값 규칙 글자를 공백으로 이어 항목의 검색 글자를 만든다.
         /// </summary>
         // ------------------------------------------------------------
-        public static string BuildText(object item, IReadOnlyList<TableGridColumn> columns, StringBuilder builder)
+        public static string BuildText(object record, IReadOnlyList<TableGridColumn> columns, StringBuilder builder)
         {
             builder.Clear();
             foreach (var column in columns)
             {
                 if (column != null)
                 {
-                    SearchTextUtility.Append(builder, column.GetText(item));
+                    SearchTextUtility.Append(builder, column.GetText(record));
                 }
             }
 
@@ -174,13 +174,13 @@ namespace inonego.Xeri.UI.TableGrid
 
     #region 목록 공급자
 
-    // ======================================================================
+    // ================================================================================
     /// <summary>
     /// <br/> 로컬 목록을 검색 → 필터 → 정렬한 결과를 동기 행 source로 노출한다.
-    /// <br/> 항목을 행 항목(TableGridRow.Item)에 그대로 담고, 셀 값은 열이 꺼낸다.
+    /// <br/> 항목을 행 항목(TableGridRow.Record)에 그대로 담고, 셀 값은 열이 꺼낸다.
     /// <br/> 결과는 읽을 때 한 번 다시 계산하고, 페이지는 표(Paged 모드)가 나눈다.
     /// </summary>
-    // ======================================================================
+    // ================================================================================
     public class TableGridListSource<T> : ITableGridSource, ITableGridSearchableSource
     {
 
@@ -212,7 +212,7 @@ namespace inonego.Xeri.UI.TableGrid
             // ------------------------------------------------------------
             public int Compare(int left, int right)
             {
-                var result = owner.comparison(owner.items[left], owner.items[right]);
+                var result = owner.comparison(owner.records[left], owner.records[right]);
 
                 return result != 0 ? result : left.CompareTo(right);
             }
@@ -222,7 +222,7 @@ namespace inonego.Xeri.UI.TableGrid
 
     #region 목록 및 접근자
 
-        private readonly IReadOnlyList<T> items;
+        private readonly IReadOnlyList<T> records;
         private readonly Func<T, string> rowID;
         private readonly Func<T, string> searchTextSelector;
         private readonly List<int> order = new();
@@ -255,13 +255,13 @@ namespace inonego.Xeri.UI.TableGrid
         // ------------------------------------------------------------
         public TableGridListSource
         (
-            IReadOnlyList<T> items,
+            IReadOnlyList<T> records,
             Func<T, string> rowID,
             bool canReorder = false,
             Func<T, string> searchText = null
         )
         {
-            this.items = items ?? throw new ArgumentNullException(nameof(items));
+            this.records = records ?? throw new ArgumentNullException(nameof(records));
             this.rowID = rowID ?? throw new ArgumentNullException(nameof(rowID));
             searchTextSelector = searchText;
             resultView = results.AsReadOnly();
@@ -316,7 +316,7 @@ namespace inonego.Xeri.UI.TableGrid
         /// 검색 → 필터 → 정렬 결과 항목의 읽기 전용 목록.
         /// </summary>
         // ------------------------------------------------------------
-        public IReadOnlyList<T> Items
+        public IReadOnlyList<T> Records
         {
             get
             {
@@ -330,9 +330,9 @@ namespace inonego.Xeri.UI.TableGrid
         /// 결과 순서에서 항목의 위치를 반환한다. 없으면 -1이다.
         /// </summary>
         // ------------------------------------------------------------
-        public int IndexOf(T item)
+        public int IndexOf(T record)
         {
-            return EnsureResults().IndexOf(item);
+            return EnsureResults().IndexOf(record);
         }
 
         // ------------------------------------------------------------
@@ -430,11 +430,11 @@ namespace inonego.Xeri.UI.TableGrid
             // 내림차순은 비교 순서를 뒤집어 값이 없는 항목의 위치도 함께 뒤집는다.
             if (direction == TableGridSortDirection.Descending)
             {
-                SetSort((left, right) => column.CompareItems(right, left));
+                SetSort((left, right) => column.CompareRecords(right, left));
                 return;
             }
 
-            SetSort((left, right) => column.CompareItems(left, right));
+            SetSort((left, right) => column.CompareRecords(left, right));
         }
 
         // ----------------------------------------------------------------------
@@ -488,14 +488,14 @@ namespace inonego.Xeri.UI.TableGrid
 
                 // 검색과 필터를 통과한 원본 위치만 모은다. 검색 글자는 검색 중일 때만 만든다.
                 var searching = IsSearching();
-                for (var index = 0; index < items.Count; index++)
+                for (var index = 0; index < records.Count; index++)
                 {
                     if (searching && !SearchTextUtility.Matches(GetSearchText(index), SearchText))
                     {
                         continue;
                     }
 
-                    if (filter != null && !filter(items[index]))
+                    if (filter != null && !filter(records[index]))
                     {
                         continue;
                     }
@@ -515,16 +515,16 @@ namespace inonego.Xeri.UI.TableGrid
             }
 
             results.Clear();
-            if (positionBySource == null || positionBySource.Length != items.Count)
+            if (positionBySource == null || positionBySource.Length != records.Count)
             {
-                positionBySource = new int[items.Count];
+                positionBySource = new int[records.Count];
             }
 
             Array.Fill(positionBySource, -1);
             for (var position = 0; position < order.Count; position++)
             {
                 var index = order[position];
-                results.Add(items[index]);
+                results.Add(records[index]);
                 positionBySource[index] = position;
             }
 
@@ -538,8 +538,8 @@ namespace inonego.Xeri.UI.TableGrid
         // ------------------------------------------------------------
         private TableGridRow GetSourceRow(int sourceIndex)
         {
-            rowsBySource ??= new TableGridRow[items.Count];
-            return rowsBySource[sourceIndex] ??= new TableGridRow(GetSourceID(sourceIndex), items[sourceIndex]);
+            rowsBySource ??= new TableGridRow[records.Count];
+            return rowsBySource[sourceIndex] ??= new TableGridRow(GetSourceID(sourceIndex), records[sourceIndex]);
         }
 
         // ------------------------------------------------------------
@@ -549,8 +549,8 @@ namespace inonego.Xeri.UI.TableGrid
         // ------------------------------------------------------------
         private string GetSourceID(int sourceIndex)
         {
-            rowIDsBySource ??= new string[items.Count];
-            return rowIDsBySource[sourceIndex] ??= rowID(items[sourceIndex]);
+            rowIDsBySource ??= new string[records.Count];
+            return rowIDsBySource[sourceIndex] ??= rowID(records[sourceIndex]);
         }
 
         // ----------------------------------------------------------------------
@@ -567,7 +567,7 @@ namespace inonego.Xeri.UI.TableGrid
             }
 
             sourceIndexByRowID.Clear();
-            for (var index = 0; index < items.Count; index++)
+            for (var index = 0; index < records.Count; index++)
             {
                 // 같은 ID가 있으면 앞의 항목을 쓴다.
                 sourceIndexByRowID.TryAdd(GetSourceID(index), index);
@@ -595,17 +595,17 @@ namespace inonego.Xeri.UI.TableGrid
         // ------------------------------------------------------------
         private string GetSearchText(int index)
         {
-            searchTexts ??= new string[items.Count];
+            searchTexts ??= new string[records.Count];
             var text = searchTexts[index];
             if (text != null)
             {
                 return text;
             }
 
-            var item = items[index];
+            var record = records[index];
             text = searchTextSelector != null
-                ? searchTextSelector(item) ?? string.Empty
-                : TableGridSearch.BuildText(item, searchColumns, searchBuilder);
+                ? searchTextSelector(record) ?? string.Empty
+                : TableGridSearch.BuildText(record, searchColumns, searchBuilder);
             searchTexts[index] = text;
 
             return text;

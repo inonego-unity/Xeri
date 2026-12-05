@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TableGridCellEditing.cs
-수정일 : 2026-11-23
+수정일 : 2026-12-06
 
 # 설명
 활성 셀 편집 처리기. 열의 편집 방식(TableGridCellEdit)에 따라 편집을 시작한다.
@@ -148,17 +148,17 @@ namespace inonego.Xeri.UI.TableGrid
             Cancel(false);
             viewport.ScrollIntoView(rowIndex, columnIndex);
             var address = new TableGridCellAddress(row.ID, target.ID);
-            target.TryGetValue(row.Item, out var value);
+            target.TryGetValue(row.Record, out var value);
 
             // 편집기가 없는 선택형 열은 선택 메뉴로 고른다. 글자도 못 읽으면 편집할 수 없다.
             var cellEditor = target.ResolveEditor();
             if (cellEditor == null)
             {
                 var isChoice = target.ValueKind == TableGridColumnValueKind.Choice && target.Choices.Count > 0;
-                return isChoice && OpenChoiceMenu(rowIndex, columnIndex, address, target, row.Item, value);
+                return isChoice && OpenChoiceMenu(rowIndex, columnIndex, address, target, row.Record, value);
             }
 
-            var context = new TableGridCellContext(row.ID, rowIndex, row.Item, target, true, null);
+            var context = new TableGridCellContext(row.ID, rowIndex, row.Record, target, true, null);
             var element = cellEditor.BeginBoxed(value, in context, replacement);
             if (element == null)
             {
@@ -208,7 +208,7 @@ namespace inonego.Xeri.UI.TableGrid
 
         private bool OpenChoiceMenu
         (
-            int rowIndex, int columnIndex, TableGridCellAddress address, TableGridColumn target, object item, object original
+            int rowIndex, int columnIndex, TableGridCellAddress address, TableGridColumn target, object record, object original
         )
         {
             if (!viewport.TryGetCellBounds(rowIndex, columnIndex, out var bounds))
@@ -216,14 +216,14 @@ namespace inonego.Xeri.UI.TableGrid
                 return false;
             }
 
-            var current = target.GetText(item);
-            var items = new List<XeriContextMenuItem>();
+            var current = target.GetText(record);
+            var nodes = new List<XeriContextMenuNode>();
             foreach (var choice in target.Choices)
             {
                 var picked = choice;
                 var isCurrent = string.Equals(choice, current, StringComparison.Ordinal);
                 // 선택지는 호스트가 정한 글자라 '/'가 있어도 하위 메뉴 경로로 풀지 않는다.
-                items.Add(XeriContextMenuItem.Command
+                nodes.Add(XeriContextMenuNode.Command
                 (
                     new[] { choice }, () => CommitChoice(address, target, original, picked), isChecked: isCurrent
                 ));
@@ -231,11 +231,11 @@ namespace inonego.Xeri.UI.TableGrid
 
             if (!string.IsNullOrEmpty(current) && target.Format.CanClear)
             {
-                items.Add(XeriContextMenuItem.Separator());
-                items.Add(XeriContextMenuItem.Command("값 비우기", () => CommitValue(address, original, target.ClearValue)));
+                nodes.Add(XeriContextMenuNode.Separator());
+                nodes.Add(XeriContextMenuNode.Command("값 비우기", () => CommitValue(address, original, target.ClearValue)));
             }
 
-            choiceMenu.Open(new Vector2(bounds.xMin, bounds.yMax), items);
+            choiceMenu.Open(new Vector2(bounds.xMin, bounds.yMax), nodes);
             return true;
         }
 

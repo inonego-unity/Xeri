@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_ApplicationRuntime.cs
-수정일 : 2026-11-19
+수정일 : 2026-12-06
 
 # 설명
 ApplicationRuntime의 순차 초기화, 준비 경계와 실패 종료를 검증한다.
@@ -65,7 +65,7 @@ namespace inonego.Xeri.TEST.Core._Application
             }
         }
 
-        private sealed class OwnedItem : IDisposable
+        private sealed class OwnedDummy : IDisposable
         {
             private readonly Action close;
 
@@ -74,7 +74,7 @@ namespace inonego.Xeri.TEST.Core._Application
             /// 해제 시 실행할 동작을 받아 만든다.
             /// </summary>
             // ------------------------------------------------------------
-            public OwnedItem(Action close)
+            public OwnedDummy(Action close)
             {
                 this.close = close;
             }
@@ -250,7 +250,7 @@ namespace inonego.Xeri.TEST.Core._Application
 
             Task Begin(ApplicationContext context, CancellationToken token)
             {
-                context.Scope.Own(new OwnedItem(() => released = true));
+                context.Scope.Own(new OwnedDummy(() => released = true));
                 stopping = context.Runtime.StopAsync();
                 return pending.Task;
             }
@@ -295,7 +295,7 @@ namespace inonego.Xeri.TEST.Core._Application
 
             Task First(ApplicationContext context, CancellationToken token)
             {
-                context.Scope.Own(new OwnedItem(ReleaseWithError));
+                context.Scope.Own(new OwnedDummy(ReleaseWithError));
                 var registration = token.Register(() => throw new InvalidOperationException("cancel"));
                 context.Scope.Own(new Lease(registration.Dispose));
                 return Task.CompletedTask;

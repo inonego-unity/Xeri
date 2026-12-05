@@ -34,7 +34,7 @@ Core는 일회성 수명 소유권, 공통 값/인터페이스, 조건·필터 �
 - `Dictionary`, `HashSet`, `Queue`, `Stack`, `List<T>`에 상태를 복사하는 `CloneFrom`을 붙이는 `CollectionCloneHelper`
 - 상태가 바뀔 때마다 오르는 순서 있는 발급 번호 `Revision`과, 캡처한 소유자의 번호가 아직 현재인지 확인하는 `RevisionMark`·`IRevisioned`
 - 공통 확장 헬퍼와 `ReadOnly`/`HelpBox` attribute
-- 여러 모듈에서 재사용하는 공통 lifecycle/interface
+- 여러 모듈에서 재사용하는 공통 interface
 
 ### 담당하지 않는 것
 
