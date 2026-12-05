@@ -1,9 +1,9 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_EventHelper.cs
-수정일 : 2026-11-25
+수정일 : 2026-12-09
 
 # 설명
-EventHelper의 구독자 목록(Handlers)과 InvokeEach의 호출 순서, 실패 격리, 구독 변경 시점, null 처리와 할당 계약을 검증한다.
+EventHelper의 InvokeEach의 호출 순서, 실패 격리, 구독 변경 시점, null 처리와 할당 계약을 검증한다.
 Unity Test Runner (Edit Mode) 에서 실행한다.
 ========================================================================= BLOCK_HEADER_END */
 
@@ -21,7 +21,7 @@ namespace inonego.Xeri.TEST.Utility._EventHelper
 
     // ============================================================
     /// <summary>
-    /// EventHelper 구독자 목록·InvokeEach 계약 테스트.
+    /// EventHelper InvokeEach 계약 테스트.
     /// </summary>
     // ============================================================
     public class TEST_EventHelper
@@ -87,6 +87,25 @@ namespace inonego.Xeri.TEST.Utility._EventHelper
             two.InvokeEach(1, 2, ref failures);
             three.InvokeEach(1, 2, 3, ref failures);
 
+            Assert.AreEqual(0, failures.Count);
+        }
+
+        // ------------------------------------------------------------
+        /// <summary>
+        /// 인자 넷까지 전달하며 호출한다.
+        /// </summary>
+        // ------------------------------------------------------------
+        [Test]
+        public void TEST_EventHelper_InvokeEach_인자넷까지전달()
+        {
+            var log = new List<string>();
+            var failures = new ExceptionBuffer();
+            Action<int, int, int, int> four = (a, b, c, d) => log.Add("" + a + b + c + d);
+
+            four.InvokeEach(1, 2, 3, 4, ref failures);
+
+            Assert.AreEqual(1, log.Count);
+            Assert.AreEqual("1234", log[0]);
             Assert.AreEqual(0, failures.Count);
         }
 
@@ -253,7 +272,7 @@ namespace inonego.Xeri.TEST.Utility._EventHelper
             var leaked = new List<object>();
             Assert.That(() => leaked.Add(new object()), new UnityEngine.TestTools.Constraints.AllocatingGCMemoryConstraint());
 
-            // 첫 호출은 호출 목록을 만들 수 있으므로 계측 전에 한 번 호출한다.
+            // 첫 호출의 JIT 할당을 빼기 위해 계측 전에 한 번 호출한다.
             handlers.InvokeEach(1, ref failures);
 
             Assert.That
@@ -270,152 +289,35 @@ namespace inonego.Xeri.TEST.Utility._EventHelper
             Assert.Greater(count, 3);
         }
 
-    #endregion
-
-    #region V: 구독자 목록
-
-        private delegate void CustomHandler(string name, int value);
-
-        // --------------------------------------------------------------------------------
-        /// <summary>
-        /// 구독자를 등록 순서대로 타입 있는 View로 돌려주고 null 이벤트는 빈 View를 돌려준다.
-        /// </summary>
-        // --------------------------------------------------------------------------------
-        [Test]
-        public void TEST_EventHelper_Handlers_등록순서로돌려주고null은빈View()
-        {
-            var log = new List<string>();
-            Action<int> handlers = value => log.Add("a" + value);
-            handlers += value => log.Add("b" + value);
-            Action<int> none = null;
-
-            var view = handlers.Handlers();
-
-            Assert.AreEqual(2, view.Count);
-
-            foreach (var handler in view)
-            {
-                handler(1);
-            }
-
-            var expected = new[]
-            {
-                "a1",
-                "b1"
-            };
-
-            CollectionAssert.AreEqual(expected, log);
-            Assert.AreEqual(0, none.Handlers().Count);
-
-            var visited = 0;
-
-            foreach (var handler in none.Handlers())
-            {
-                visited++;
-            }
-
-            Assert.AreEqual(0, visited);
-        }
-
-        // --------------------------------------------------------------------------------
-        /// <summary>
-        /// 받은 View는 이후 구독이 바뀌어도 바뀌지 않고 새로 받은 View만 새 구성을 반영한다.
-        /// </summary>
-        // --------------------------------------------------------------------------------
-        [Test]
-        public void TEST_EventHelper_Handlers_받은View는구독변경에영향없음()
-        {
-            Action<int> a = value => { };
-            Action<int> b = value => { };
-            Action<int> handlers = a;
-            handlers += b;
-
-            var before = handlers.Handlers();
-            handlers -= a;
-            var after = handlers.Handlers();
-
-            Assert.AreEqual(2, before.Count);
-            Assert.AreEqual(1, after.Count);
-            Assert.AreEqual(b, after[0]);
-        }
-
         // ------------------------------------------------------------
         /// <summary>
-        /// 전용 delegate도 같은 방식으로 구독자를 돌려준다.
+        /// 구독이 바뀐 직후의 첫 호출도 힙을 할당하지 않는다.
         /// </summary>
         // ------------------------------------------------------------
         [Test]
-        public void TEST_EventHelper_Handlers_전용delegate도구독자를돌려줌()
-        {
-            var log = new List<string>();
-
-            CustomHandler custom = (name, value) => log.Add("custom:" + name + value);
-            custom += (name, value) => log.Add("custom2:" + name + value);
-
-            foreach (var handler in custom.Handlers())
-            {
-                handler("x", 1);
-            }
-
-            var expected = new[]
-            {
-                "custom:x1",
-                "custom2:x1"
-            };
-
-            CollectionAssert.AreEqual(expected, log);
-        }
-
-        // ------------------------------------------------------------
-        /// <summary>
-        /// 인자 넷까지 전달하며 호출한다.
-        /// </summary>
-        // ------------------------------------------------------------
-        [Test]
-        public void TEST_EventHelper_InvokeEach_인자넷까지전달()
-        {
-            var log = new List<string>();
-            var failures = new ExceptionBuffer();
-            Action<int, int, int, int> four = (a, b, c, d) => log.Add("" + a + b + c + d);
-
-            four.InvokeEach(1, 2, 3, 4, ref failures);
-
-            Assert.AreEqual(1, log.Count);
-            Assert.AreEqual("1234", log[0]);
-            Assert.AreEqual(0, failures.Count);
-        }
-
-        // ------------------------------------------------------------
-        /// <summary>
-        /// 구독이 그대로면 Handlers의 foreach는 힙을 할당하지 않는다.
-        /// </summary>
-        // ------------------------------------------------------------
-        [Test]
-        public void TEST_EventHelper_Handlers_구독이그대로면foreach가할당하지않음()
+        public void TEST_EventHelper_InvokeEach_구독변경직후에도할당하지않음()
         {
             var count = 0;
+            var failures = new ExceptionBuffer();
             Action<int> handlers = value => count += value;
             handlers += value => count += value;
 
-            // 첫 호출은 목록을 만들 수 있으므로 계측 전에 한 번 받는다.
-            foreach (var handler in handlers.Handlers())
-            {
-                handler(1);
-            }
+            // 첫 JIT 할당을 빼기 위해 같은 형식의 다른 delegate를 먼저 호출한다.
+            handlers.InvokeEach(1, ref failures);
+            handlers += value => count += value;
 
             Assert.That
             (
                 () =>
                 {
-                    foreach (var handler in handlers.Handlers())
-                    {
-                        handler(1);
-                    }
+                    var local = new ExceptionBuffer();
+                    handlers.InvokeEach(1, ref local);
                 },
                 UnityEngine.TestTools.Constraints.ConstraintExtensions.AllocatingGCMemory(Is.Not)
             );
 
-            Assert.Greater(count, 2);
+            Assert.AreEqual(0, failures.Count);
+            Assert.AreEqual(5, count);
         }
 
     #endregion
@@ -484,6 +386,8 @@ namespace inonego.Xeri.TEST.Utility._EventHelper
     #region V: 어댑터 람다 오버로드
 
         private delegate void OneHandler(int value);
+
+        private delegate void CustomHandler(string name, int value);
 
         // ----------------------------------------------------------------------
         /// <summary>
@@ -575,7 +479,7 @@ namespace inonego.Xeri.TEST.Utility._EventHelper
                 handlers.InvokeEach("x", 1, static (each, name, value) => each(name, value), ref local);
             };
 
-            // 첫 호출은 구독자 목록과 static 람다의 캐시를 만들 수 있으므로 같은 호출을 계측 전에 한 번 실행한다.
+            // 첫 호출은 static 람다의 캐시를 만들 수 있으므로 같은 호출을 계측 전에 한 번 실행한다.
             call();
 
             Assert.That(call, UnityEngine.TestTools.Constraints.ConstraintExtensions.AllocatingGCMemory(Is.Not));

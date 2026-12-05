@@ -1,27 +1,21 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : EventHelper.cs
-수정일 : 2026-11-25
+수정일 : 2026-12-09
 
 # 설명
-이벤트(멀티캐스트 델리게이트)의 구독자를 다루는 확장 메서드 모음.
-Handlers는 구독자 목록을 읽기 전용 View로 돌려주고, InvokeEach는 Action 계열과 EventHandler 계열의 구독자를 하나씩 호출하고, 그 밖의 델리게이트는 호출 방법을 람다로 받는다.
+이벤트(멀티캐스트 델리게이트)의 구독자를 하나씩 호출하는 확장 메서드 모음.
+InvokeEach는 Action 계열과 EventHandler 계열의 구독자를 하나씩 호출하고, 그 밖의 델리게이트는 호출 방법을 람다로 받는다.
 InvokeEach는 구독자 하나가 실패해도 나머지를 계속 호출하고 실패는 호출자의 ExceptionBuffer에 모은다.
 
 # 특이사항, 제약사항
 InvokeEach는 예외를 던지지 않는다. 모은 실패는 호출자가 ThrowWhenAny 등으로 처리한다.
-실패를 다루는 방식이 다르면(첫 실패에서 중단, 로그만 남김 등) Handlers로 목록을 받아 직접 순회한다.
-구독자 목록은 델리게이트 객체 참조를 기준으로 캐시한다. 델리게이트는 불변이므로 구독이 바뀌면 새 객체가 되어
-새 목록이 만들어지고, 이미 받은 목록은 바뀌지 않는다. 구독이 바뀐 뒤 첫 호출에만 목록을 할당한다.
-호출 중 구독이 바뀌어도 호출 시작 시점의 목록으로 끝까지 호출한다.
-같은 델리게이트 객체를 여러 번 알릴 때만 이득이다. 구독이 자주 바뀌는 이벤트나
-객체마다 한두 번만 알리는 이벤트(수명이 짧은 객체의 1회성 알림 등)는 알릴 때마다 목록을 새로 만들어 맞지 않는다.
-한 번의 처리에서 여러 번 알릴 때 같은 구독자 목록을 유지하려면 델리게이트를 지역 변수에 한 번 담아 사용한다.
-캐시는 스레드에 안전하고 목록은 만든 뒤 바뀌지 않는다.
+실패를 다루는 방식이 다르면(첫 실패에서 중단, 로그만 남김 등) Delegate.EnumerateInvocationList로 직접 순회한다.
+InvokeEach는 델리게이트의 호출 목록을 그대로 순회하므로 구독이 바뀐 직후에도 목록을 할당하지 않는다.
+호출 중 구독이 바뀌어도 델리게이트는 불변이므로 호출 시작 시점의 구독자로 끝까지 호출한다.
+한 번의 처리에서 여러 번 알릴 때 같은 구독자를 유지하려면 델리게이트를 지역 변수에 한 번 담아 사용한다.
 ========================================================================= BLOCK_HEADER_END */
 
 using System;
-using System.Runtime;
-using System.Runtime.CompilerServices;
 
 namespace inonego.Xeri
 {
@@ -32,69 +26,6 @@ namespace inonego.Xeri
     // ============================================================
     public static class EventHelper
     {
-
-    #region 구독자 목록 캐시
-
-        // ======================================================================
-        /// <summary>
-        /// <br/> 델리게이트 타입별로 구독자 목록을 델리게이트 객체 기준으로 캐시한다.
-        /// <br/> 델리게이트 객체가 수거되면 항목도 함께 사라진다.
-        /// </summary>
-        // ======================================================================
-        private static class HandlerCache<TDelegate>
-        where TDelegate : Delegate
-        {
-            private static readonly ConditionalWeakTable<TDelegate, TDelegate[]> lists = new();
-
-            private static readonly ConditionalWeakTable<TDelegate, TDelegate[]>.CreateValueCallback create =
-                static source => Create(source);
-
-            // --------------------------------------------------------------------------------
-            /// <summary>
-            /// 델리게이트의 구독자 배열을 캐시에서 가져오고 없으면 만든다. 반환한 배열은 수정하지 않는다.
-            /// </summary>
-            // --------------------------------------------------------------------------------
-            internal static TDelegate[] Get(TDelegate source)
-            {
-                return lists.GetValue(source, create);
-            }
-
-            private static TDelegate[] Create(TDelegate source)
-            {
-                var list = source.GetInvocationList();
-                var handlers = new TDelegate[list.Length];
-
-                for (var index = 0; index < list.Length; index++)
-                {
-                    handlers[index] = (TDelegate)list[index];
-                }
-
-                return handlers;
-            }
-        }
-
-    #endregion
-
-    #region 구독자 목록
-
-        // --------------------------------------------------------------------------------
-        /// <summary>
-        /// <br/> 이벤트의 구독자를 등록 순서대로 읽기 전용 View로 반환한다.
-        /// <br/> null 이벤트는 빈 View를 반환한다. 반환한 View는 이후 구독이 바뀌어도 바뀌지 않는다.
-        /// </summary>
-        // --------------------------------------------------------------------------------
-        public static ReadOnlyListView<TDelegate> Handlers<TDelegate>(this TDelegate source)
-        where TDelegate : Delegate
-        {
-            if (source == null)
-            {
-                return default;
-            }
-
-            return new ReadOnlyListView<TDelegate>(HandlerCache<TDelegate>.Get(source));
-        }
-
-    #endregion
 
     #region Action 계열 호출
 
@@ -111,7 +42,7 @@ namespace inonego.Xeri
                 return;
             }
 
-            foreach (var handler in HandlerCache<Action>.Get(handlers))
+            foreach (var handler in Delegate.EnumerateInvocationList(handlers))
             {
                 try
                 {
@@ -136,7 +67,7 @@ namespace inonego.Xeri
                 return;
             }
 
-            foreach (var handler in HandlerCache<Action<T>>.Get(handlers))
+            foreach (var handler in Delegate.EnumerateInvocationList(handlers))
             {
                 try
                 {
@@ -161,7 +92,7 @@ namespace inonego.Xeri
                 return;
             }
 
-            foreach (var handler in HandlerCache<Action<T1, T2>>.Get(handlers))
+            foreach (var handler in Delegate.EnumerateInvocationList(handlers))
             {
                 try
                 {
@@ -186,7 +117,7 @@ namespace inonego.Xeri
                 return;
             }
 
-            foreach (var handler in HandlerCache<Action<T1, T2, T3>>.Get(handlers))
+            foreach (var handler in Delegate.EnumerateInvocationList(handlers))
             {
                 try
                 {
@@ -211,7 +142,7 @@ namespace inonego.Xeri
                 return;
             }
 
-            foreach (var handler in HandlerCache<Action<T1, T2, T3, T4>>.Get(handlers))
+            foreach (var handler in Delegate.EnumerateInvocationList(handlers))
             {
                 try
                 {
@@ -240,7 +171,7 @@ namespace inonego.Xeri
                 return;
             }
 
-            foreach (var handler in HandlerCache<EventHandler>.Get(handlers))
+            foreach (var handler in Delegate.EnumerateInvocationList(handlers))
             {
                 try
                 {
@@ -266,7 +197,7 @@ namespace inonego.Xeri
                 return;
             }
 
-            foreach (var handler in HandlerCache<EventHandler<TEventArgs>>.Get(handlers))
+            foreach (var handler in Delegate.EnumerateInvocationList(handlers))
             {
                 try
                 {
@@ -302,7 +233,7 @@ namespace inonego.Xeri
                 return;
             }
 
-            foreach (var handler in HandlerCache<TDelegate>.Get(handlers))
+            foreach (var handler in Delegate.EnumerateInvocationList(handlers))
             {
                 try
                 {
@@ -334,7 +265,7 @@ namespace inonego.Xeri
                 return;
             }
 
-            foreach (var handler in HandlerCache<TDelegate>.Get(handlers))
+            foreach (var handler in Delegate.EnumerateInvocationList(handlers))
             {
                 try
                 {
@@ -366,7 +297,7 @@ namespace inonego.Xeri
                 return;
             }
 
-            foreach (var handler in HandlerCache<TDelegate>.Get(handlers))
+            foreach (var handler in Delegate.EnumerateInvocationList(handlers))
             {
                 try
                 {
@@ -398,7 +329,7 @@ namespace inonego.Xeri
                 return;
             }
 
-            foreach (var handler in HandlerCache<TDelegate>.Get(handlers))
+            foreach (var handler in Delegate.EnumerateInvocationList(handlers))
             {
                 try
                 {
@@ -430,7 +361,7 @@ namespace inonego.Xeri
                 return;
             }
 
-            foreach (var handler in HandlerCache<TDelegate>.Get(handlers))
+            foreach (var handler in Delegate.EnumerateInvocationList(handlers))
             {
                 try
                 {

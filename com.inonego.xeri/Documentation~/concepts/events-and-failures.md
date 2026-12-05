@@ -28,7 +28,7 @@ InvokeEach(handler)   →   ExceptionBuffer(ref)  →   ThrowWhenAny / ToExcepti
 | `ExceptionBuffer.LogAll()` | 던지지 않고 쌓인 예외를 하나씩 콘솔에 남김 |
 | `EventHelper.InvokeEach(handlers, args…, ref failures)` | 구독자를 하나씩 호출하고 실패를 모음. `Action` 계열(인자 0~4개)과 `EventHandler`, `EventHandler<T>`를 받음 |
 | `EventHelper.InvokeEach(handlers, args…, invoke, ref failures)` | 표준 형태가 아닌 델리게이트(사용자 정의)를 호출 방법을 람다로 받아 구독자별로 호출함. 인자는 0~4개 |
-| `EventHelper.Handlers()` | 구독자를 읽기 전용 View로 돌려줌. 직접 순회할 때 사용 |
+| `Delegate.EnumerateInvocationList(handlers)` | .NET 표준 함수. 구독자를 할당 없이 순회함. 직접 순회할 때 사용 |
 
 원래 예외와 정리 중 생긴 실패를 함께 던질 때는 새 메서드 없이 `Prepend(원래 예외)` 뒤에 `ThrowWhenAny`를 호출합니다. 정리 실패가 없으면 원래 예외가 그대로 던져집니다.
 
@@ -39,8 +39,8 @@ InvokeEach(handler)   →   ExceptionBuffer(ref)  →   ThrowWhenAny / ToExcepti
 | 사전 알림 (`…ing`) | 모든 구독자에게 알린 뒤 던져 작업을 중단 | `InvokeEach` + `ThrowWhenAny` |
 | 확정 후 알림 (`…ed`, `Changed`, `Ended`) | 이미 확정된 상태를 되돌리지 않고, 모든 구독자에게 알린 뒤 던짐 | `InvokeEach` + `ThrowWhenAny` |
 | 종결 트랜잭션 | 단계마다 실패를 모으며 끝까지 진행하고 마지막에 한 번 던짐 | `ExceptionBuffer` + 단계의 `try/catch` |
-| 순서·게이트 알림 | 첫 실패에서 중단하고 구독자 사이마다 조건을 확인 | `Handlers()` 직접 순회 |
-| 표현 계층 알림 | 실패가 흐름을 끊지 않게 격리하고 로그만 남김 | `Handlers()` 순회 + `LogAll` |
+| 순서·게이트 알림 | 첫 실패에서 중단하고 구독자 사이마다 조건을 확인 | `EnumerateInvocationList` 직접 순회 |
+| 표현 계층 알림 | 실패가 흐름을 끊지 않게 격리하고 로그만 남김 | `EnumerateInvocationList` 순회 + `LogAll` |
 | 단순 값 변경 | 단순 호출, 구독자 예외는 호출자에게 전파 | `?.Invoke` |
 
 `Value`·`MValue`·`RangeValue`·`ValueRegistry`와 기본 제공 Modifier의 변경 이벤트는 "단순 값 변경"이 아니라 **확정 후 알림**입니다. 구독자가 던져도 바뀐 값은 유지하고, 나머지 구독자에게 모두 알린 뒤 던집니다.
@@ -50,9 +50,9 @@ InvokeEach(handler)   →   ExceptionBuffer(ref)  →   ThrowWhenAny / ToExcepti
 ## 규칙
 
 - 실패를 모으는 버퍼는 `ref ExceptionBuffer`로 넘깁니다. 값으로 복사해 넘기면 목록이 아직 없을 때 첫 `Add`가 복사본에서만 일어나 실패를 잃을 수 있습니다.
-- 구독자 호출 캐시는 **같은 델리게이트 객체를 여러 번 알리고 구독이 안정적인 이벤트**에만 맞습니다. 객체마다 한두 번만 알리는 이벤트나 구독을 자주 바꾸는 이벤트는 알릴 때마다 목록을 새로 만들어 이득이 없습니다.
-- 알림 도중 구독이 바뀌어도 호출 시작 시점의 구독자 목록으로 끝까지 호출합니다. 한 번의 처리에서 여러 번 알릴 때 같은 목록을 쓰려면 델리게이트를 지역 변수에 한 번 담아 씁니다.
-- 구독자 격리가 필요한 이벤트는 가능하면 `Action` 계열이나 `EventHandler` 계열로 선언합니다. 표준 형태가 아닌 사용자 정의 델리게이트는 호출 방법을 람다로 넘기는 `InvokeEach` 오버로드를 쓰고, 이때 람다에는 `static`을 붙여 바깥 값 캡처와 호출마다의 델리게이트 할당을 피합니다. `static`을 강제하지는 않으므로 캡처하는 람다를 넘기면 호출마다 할당합니다. `in`/`ref` 매개변수 델리게이트처럼 람다로도 다루기 어려운 이벤트는 `Handlers()`로 직접 순회합니다.
+- `InvokeEach`는 델리게이트의 호출 목록을 그대로 순회하므로 구독이 바뀐 직후에도 목록을 할당하지 않습니다.
+- 알림 도중 구독이 바뀌어도 호출 시작 시점의 구독자로 끝까지 호출합니다. 한 번의 처리에서 여러 번 알릴 때 같은 구독자를 쓰려면 델리게이트를 지역 변수에 한 번 담아 씁니다.
+- 구독자 격리가 필요한 이벤트는 가능하면 `Action` 계열이나 `EventHandler` 계열로 선언합니다. 표준 형태가 아닌 사용자 정의 델리게이트는 호출 방법을 람다로 넘기는 `InvokeEach` 오버로드를 쓰고, 이때 람다에는 `static`을 붙여 바깥 값 캡처와 호출마다의 델리게이트 할당을 피합니다. `static`을 강제하지는 않으므로 캡처하는 람다를 넘기면 호출마다 할당합니다. `in`/`ref` 매개변수 델리게이트처럼 람다로도 다루기 어려운 이벤트는 `Delegate.EnumerateInvocationList`로 직접 순회합니다.
 - 구독 함수는 코드에서 `handler`라고 부릅니다. `observer`는 쓰지 않습니다. `callback`은 일회성 후속 동작을 인자로 받을 때만 씁니다.
 - 알림 중 재진입과 순서는 이 도구가 다루지 않고 소유자가 정합니다. 구독자가 상태를 바꾸지 못해야 하면 재진입 차단 플래그로 거절하고, 구독자가 새 명령을 내려도 되어야 하면 알림을 큐에 쌓아 바깥 전달 루프가 순서대로 전달하게 합니다.
 

@@ -1,9 +1,9 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_ValueAllocation.cs
-수정일 : 2026-12-08
+수정일 : 2026-12-09
 
 # 설명
-MValue의 반복 갱신 경로(Set, Modifier 값 변경, 묶음 갱신, 같은 구성 복제, 수정자 목록 옮겨 담기·적용)가 GC 할당을 만들지 않는지 검증한다.
+MValue의 반복 갱신 경로(Set, Modifier 값 변경, 묶음 갱신, 같은 구성 복제, 수정자 목록 옮겨 담기·적용, 공유 Modifier 알림)가 GC 할당을 만들지 않는지 검증한다.
 Unity Test Runner (Edit Mode) 에서 실행한다.
 
 # 특이사항, 제약사항
@@ -189,6 +189,29 @@ namespace inonego.Xeri.TEST.Serializable._Value
             preview();
 
             Assert.That(preview, Is.Not.AllocatingGCMemory());
+        }
+
+        // ------------------------------------------------------------
+        /// <summary>
+        /// 여러 MValue가 공유하는 Modifier의 값 변경은 할당하지 않는다.
+        /// </summary>
+        // ------------------------------------------------------------
+        [Test]
+        public void TEST_ValueAllocation_공유Modifier값변경_할당없음()
+        {
+            var first = new MValue<float>(0f);
+            var second = new MValue<float>(0f);
+            var shared = new NumericFModifier(NumericFOperation.ADD, 0f);
+            var next = 0f;
+
+            first.AddModifier("SHARED", shared);
+            second.AddModifier("SHARED", shared);
+
+            TestDelegate change = () => { shared.Value = next += 1f; };
+
+            change();
+
+            Assert.That(change, Is.Not.AllocatingGCMemory());
         }
 
     #endregion
