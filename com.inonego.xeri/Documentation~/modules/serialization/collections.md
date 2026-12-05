@@ -11,7 +11,7 @@ Xeri Serializable Collections는 Unity 직렬화가 필요한 Dictionary, Set, Q
 | FIFO 큐 | `XQueue_V<T>`, `XQueue_R<T>` | `Enqueue`, `Dequeue`, `Peek` |
 | LIFO 스택 | `XStack_V<T>`, `XStack_R<T>` | `Push`, `Pop`, `Peek` |
 | Order 순서의 항목 | `XOrdered<TOrder, TValue>` | `Add`, `Remove`, 인덱서 |
-| Order와 고유 Key | `XOrdered<TOrder, TKey, TValue>` | `Add`, `ContainsKey`, `TryGetValue`, `TryGetEntry` |
+| Order와 고유 Key | `XOrdered<TOrder, TKey, TValue>` | `Add`, `Replace`, `ContainsKey`, `TryGetValue`, `TryGetEntry`, `CopyFrom` |
 | 높은 우선순위부터 처리 | `XPriorityQueue<TElement, TPriority>` | `Enqueue`, `Dequeue`, `Peek` |
 
 Unity 직렬화가 필요하지 않다면 기본 .NET 컬렉션이 더 단순합니다.
@@ -92,6 +92,13 @@ if (keyed.TryGetValue("music", out var value))
 - `TOrder`는 구조체이며 `Comparer<TOrder>.Default`로 비교합니다(`int`, `float`, `enum` 등). `IComparable<TOrder>`를 구현한 형식은 박싱 없이 비교합니다.
 - Key가 있는 변형은 항목이 8개를 넘으면 Key 조회에 인덱스(직렬화하지 않는 캐시)를 만들어 `ContainsKey`, `TryGetValue`, `TryGetEntry`, 중복 검사를 O(1)로 처리하고, 그 이하는 목록을 직접 훑습니다. 역직렬화·Inspector 정규화·전체 삭제·복제 재구성 뒤에는 다시 만듭니다.
 - 직렬화 데이터에 같은 Key가 둘 이상 있으면 앞쪽 항목이 조회에 쓰입니다.
+
+## 얕은 복사와 교체
+
+Key가 있는 `XOrdered`는 값을 공유하는 얕은 복사 `CopyFrom`과, 위치를 지키는 `Replace`를 제공합니다.
+
+- `CopyFrom(source)`는 기존 항목을 버리고 source의 Order·Key·Value를 순서 그대로 옮깁니다. 값은 복제하지 않습니다. 이전보다 커지지 않으면 할당이 없습니다.
+- `Replace(key, value)`는 Order와 같은 Order 안의 위치를 그대로 두고 값만 바꿉니다. key가 없으면 `false`를 반환합니다.
 
 ## 복제 (CloneFrom)
 

@@ -113,6 +113,23 @@ using (speed.BeginBatch())
 - 닫힐 때 범위를 연 시점의 값과 비교하며, 이벤트를 요청한 변경 종류(Base·Modified)만 한 번 통지합니다. 범위 안에서 바꿨다가 되돌린 값은 통지하지 않습니다.
 - 범위 객체는 `ref struct`라 할당이 없고 필드에 보관할 수 없습니다.
 
+## 계산만 해 보기
+
+계산은 수정자 목록의 `Apply(value)`입니다. `Modified`는 `Modifiers.Apply(Base)`와 같고, 다른 값에도 같은 목록을 적용할 수 있습니다.
+
+교체·추가·제외를 가정해 보려면 `ModifierChain<T>`에 `CopyFrom`으로 옮겨 담아 고친 뒤 `Apply`합니다. `ModifierChain<T>`는 `XOrdered<int, string, IModifier<T>>`입니다.
+
+| 하려는 일 | 호출 |
+| --- | --- |
+| 지금 목록 옮겨 담기 | `CopyFrom(speed.Modifiers)` |
+| 원래 자리에서 교체 | `Replace(key, modifier)` (없으면 `false`) |
+| 지정한 Order에 추가 | `Add(order, key, modifier)` |
+| 하나 빼기·모두 빼기 | `Remove(key)`·`Clear()` |
+
+- `CopyFrom`은 수정자를 복제하지 않고 공유합니다. 수정자까지 따로 필요하면 `CloneFrom`을 씁니다.
+- `ModifierChain<T>`는 수정자를 구독하지 않으며, `MValue`의 목록·`Modified`·이벤트를 바꾸지 않습니다. 묶음 범위 안에서도 `Modifiers.Apply`는 현재 목록으로 계산합니다.
+- 같은 인스턴스를 다시 `CopyFrom`해 쓰면 이전보다 커지지 않는 한 할당이 없습니다.
+
 ## 복제와 상태 복원
 
 `Value<T>`, `RangeValue<T>`, `MValue<T>`와 built-in Modifier는 Xeri 깊은 복제 계약(`IDeepCloneable`)을 구현합니다. 미리 만든 인스턴스에 `CloneFrom`으로 담아 두었다가 다시 `CloneFrom`으로 되돌리면 상태를 저장·복원할 수 있습니다.

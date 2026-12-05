@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : XOrderedDrawer.cs
-수정일 : 2026-11-21
+수정일 : 2026-12-08
 
 # 설명
 XOrdered 계열을 공통 컬렉션 표(CollectionTableGrid)로 표시한다. 행 이동과 순서 정규화는 편집 세션이 맡는다.
@@ -19,6 +19,7 @@ namespace inonego.Xeri.Serializable.Editor
     // ============================================================
     [CustomPropertyDrawer(typeof(XOrdered<,>))]
     [CustomPropertyDrawer(typeof(XOrdered<,,>))]
+    [CustomPropertyDrawer(typeof(ModifierChain<>))]
     public sealed class XOrderedDrawer : PropertyDrawer
     {
         // ------------------------------------------------------------

@@ -1,9 +1,9 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_ValueAllocation.cs
-수정일 : 2026-11-22
+수정일 : 2026-12-08
 
 # 설명
-MValue의 반복 갱신 경로(Set, Modifier 값 변경, 묶음 갱신, 같은 구성 복제)가 GC 할당을 만들지 않는지 검증한다.
+MValue의 반복 갱신 경로(Set, Modifier 값 변경, 묶음 갱신, 같은 구성 복제, 수정자 목록 옮겨 담기·적용)가 GC 할당을 만들지 않는지 검증한다.
 Unity Test Runner (Edit Mode) 에서 실행한다.
 
 # 특이사항, 제약사항
@@ -133,6 +133,61 @@ namespace inonego.Xeri.TEST.Serializable._Value
             RoundTrip();
 
             Assert.That(RoundTrip, Is.Not.AllocatingGCMemory());
+        }
+
+        // ------------------------------------------------------------
+        /// <summary>
+        /// MValue의 목록에 Apply해도 할당하지 않는다.
+        /// </summary>
+        // ------------------------------------------------------------
+        [Test]
+        public void TEST_ValueAllocation_Apply_할당없음()
+        {
+            var value = new MValue<float>(0f);
+            var added = new NumericFModifier(NumericFOperation.ADD, 1f);
+            var scale = new NumericFModifier(NumericFOperation.MUL, 2f);
+
+            value.AddModifier("ADD", added, order: 0);
+            value.AddModifier("SCALE", scale, order: 10);
+
+            TestDelegate apply = () => { value.Modifiers.Apply(1f); };
+
+            apply();
+
+            Assert.That(apply, Is.Not.AllocatingGCMemory());
+        }
+
+        // ----------------------------------------------------------------------
+        /// <summary>
+        /// 같은 ModifierChain에 다시 옮겨 담아 고치고 적용하면 할당하지 않는다.
+        /// </summary>
+        // ----------------------------------------------------------------------
+        [Test]
+        public void TEST_ValueAllocation_ModifierChain_다시쓰기_할당없음()
+        {
+            var value = new MValue<float>(0f);
+            var added = new NumericFModifier(NumericFOperation.ADD, 1f);
+            var temporary = new NumericFModifier(NumericFOperation.MUL, 2f);
+            var chain = new ModifierChain<float>();
+
+            for (var index = 0; index < 6; index++)
+            {
+                value.AddModifier("KEY_" + index, added, order: index);
+            }
+
+            TestDelegate preview = () =>
+            {
+                chain.CopyFrom(value.Modifiers);
+                chain.Replace("KEY_3", temporary);
+                chain.Add(5, "TEMPORARY", temporary);
+                chain.Remove("KEY_5");
+                chain.Apply(value.Base);
+            };
+
+            preview();
+            preview();
+
+            Assert.That(preview, Is.Not.AllocatingGCMemory());
         }
 
     #endregion

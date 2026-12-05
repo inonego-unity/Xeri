@@ -22,6 +22,7 @@ Unity 직렬화 규칙과 일반 C# 자료구조 사이에는 Dictionary, 다형
 ## 어디서 시작하는가
 
 - 여러 효과가 하나의 값을 합성하면 [MValue 사용 가이드](../../Documentation~/guides/serialization/use-mvalue.md)
+- 목록을 바꾸지 않고 Modifier를 교체·추가·제외한 값을 계산해 보려면 [계산만 해 보기](../../Documentation~/modules/serialization/value.md#계산만-해-보기)
 - Unity에 저장할 Collection이면 [Serializable Collections](../../Documentation~/modules/serialization/collections.md)
 - Inspector에서 컬렉션 행을 직접 편집하려면 [Collection Editor 가이드](../../Documentation~/guides/serialization/edit-collections-in-inspector.md)
 - JSON/XML 변환이면 [Serializer](../../Documentation~/modules/serialization/serializer.md)
@@ -38,6 +39,7 @@ Unity 직렬화 규칙과 일반 C# 자료구조 사이에는 Dictionary, 다형
 - `ISerializer`, `UnityJsonSerializer`, `XeriXmlSerializer`
 - `XVec`의 Unity·XML 직렬화와, Newtonsoft.Json 3.0.0 이상 설치 시 자동 활성화되는 `[JsonProperty]` 필드명 어트리뷰트
 - `Value`, `MValue`, `RangeValue`와 modifier 기반 값 모델
+- Key·Order를 가진 수정자 목록 `ModifierChain`과 목록에 값을 적용하는 `Apply`
 - managed reference와 일부 inspector/editor 보조 구현
 
 ### 담당하지 않는 것

@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : XOrdered.cs
-수정일 : 2026-11-24
+수정일 : 2026-12-08
 
 # 설명
 명시적 Order를 기준으로 항상 정렬 상태를 유지하는 Unity 직렬화 가능 컬렉션을 정의한다.
@@ -13,6 +13,8 @@ Keyed 변형은 항목이 8개를 넘으면 Key 조회용 인덱스를 만들어
 인덱스는 직렬화하지 않는 조회용 캐시이며 역직렬화·Editor 정규화·전체 삭제·복제 재구성 뒤에는 다시 만든다.
 직렬화 데이터에 중복 Key가 있으면 앞쪽 항목이 조회에 쓰인다.
 CloneFrom은 두 변형 모두 XOrderedBase의 같은 규칙을 따르며 Key가 있으면 같은 Key, 없으면 같은 위치의 기존 값을 짝으로 재사용한다.
+Keyed 변형의 CopyFrom은 CloneFrom과 달리 값을 복제하지 않고 source와 공유한다.
+Keyed 변형의 Replace는 항목의 위치를 지키고 값만 바꾼다. 같은 Key가 둘 이상이면 앞쪽 항목을 바꾼다.
 ========================================================================= BLOCK_HEADER_END */
 
 using System;
@@ -207,6 +209,34 @@ namespace inonego.Xeri.Serializable
             CloneFrom(source, default(NoCloneHook));
         }
 
+        // --------------------------------------------------------------------------------
+        /// <summary>
+        /// <br/> source의 항목을 순서 그대로 옮겨 담는다. Value 인스턴스는 source와 공유한다.
+        /// <br/> 기존 항목은 버리며, 용량이 충분하면 할당하지 않는다.
+        /// </summary>
+        // --------------------------------------------------------------------------------
+        public void CopyFrom(IReadOnlyXOrdered<TOrder, TKey, TValue> source)
+        {
+            if (source == null)
+            {
+                throw new ArgumentNullException(nameof(source));
+            }
+
+            if (ReferenceEquals(source, this))
+            {
+                return;
+            }
+
+            Entries.Clear();
+
+            for (var position = 0; position < source.Count; position++)
+            {
+                Entries.Add(source[position]);
+            }
+
+            OnEntriesChanged();
+        }
+
     #endregion
 
     #region 복제 규칙
@@ -265,6 +295,31 @@ namespace inonego.Xeri.Serializable
             {
                 index.TryAdd(key, entry);
             }
+        }
+
+        // ----------------------------------------------------------------------
+        /// <summary>
+        /// <br/> Key 항목의 Value만 바꾼다. Order와 같은 Order 안의 위치는 그대로다.
+        /// <br/> Key가 없으면 바꾸지 않고 false를 반환한다.
+        /// </summary>
+        // ----------------------------------------------------------------------
+        public bool Replace(TKey key, TValue value)
+        {
+            if (!TryGetEntry(key, out var entry))
+            {
+                return false;
+            }
+
+            var replaced = new XOrderedEntry<TOrder, TKey, TValue>(entry.Order, key, value);
+
+            Entries[FindPos(entry)] = replaced;
+
+            if (index != null && key is not null)
+            {
+                index[key] = replaced;
+            }
+
+            return true;
         }
 
         // ------------------------------------------------------------

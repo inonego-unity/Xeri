@@ -1,10 +1,11 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : MValue.cs
-수정일 : 2026-12-03
+수정일 : 2026-12-08
 
 # 설명
 Order 순서로 적용되는 IModifier<T> 목록을 가지는 Modifiable Value.
 Modifier의 내부 상태 변경을 구독해 Modified 캐시를 자동 갱신한다.
+Modified 계산은 수정자 목록의 Apply(ModifierChain.cs)를 쓴다.
 
 # 특이사항, 제약사항
 Modified 캐시는 runtime derived state이며 Base와 Modifier 변경 시 내부에서 즉시 갱신한다(BeginBatch 범위 안은 범위가 닫힐 때까지 미룬다).
@@ -559,7 +560,7 @@ namespace inonego.Xeri.Serializable
         // ------------------------------------------------------------
         private void UpdateModified(T previous, bool invokeHook = true)
         {
-            var current = Modify(Base);
+            var current = modifiers.Apply(Base);
             cached = current;
 
             if (comparer.Equals(previous, current))
@@ -573,26 +574,6 @@ namespace inonego.Xeri.Serializable
             {
                 OnModifiedUpdated(in previous, in current);
             }
-        }
-
-        // ------------------------------------------------------------
-        /// <summary>
-        /// modifiers 를 Order 순서대로 순차 적용한 값을 반환한다.
-        /// </summary>
-        // ------------------------------------------------------------
-        private T Modify(T value)
-        {
-            foreach (var entry in modifiers)
-            {
-                if (entry.Value == null)
-                {
-                    continue;
-                }
-
-                value = entry.Value.Modify(value);
-            }
-
-            return value;
         }
 
         // ------------------------------------------------------------
@@ -779,7 +760,7 @@ namespace inonego.Xeri.Serializable
         public void OnAfterDeserialize()
         {
             ResubscribeModifiers();
-            cached = Modify(Base);
+            cached = modifiers.Apply(Base);
         }
 
     #endregion
