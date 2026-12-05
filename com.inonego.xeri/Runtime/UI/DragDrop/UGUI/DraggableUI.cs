@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : DraggableUI.cs
-수정일 : 2026-09-17
+수정일 : 2026-12-03
 # 설명
 UGUI EventSystem 입력을 Core Draggable에 연결하고 모든 종료 경로에서 입력 상태를 복원한다.
 ========================================================================= BLOCK_HEADER_END */
@@ -140,11 +140,9 @@ namespace inonego.Xeri.UI.DragDrop
         // ------------------------------------------------------------
         public DragDropCoordinator Coordinator
         {
-            get => coordinator ?? DragDropCoordinator.Default;
-            set => coordinator = value;
+            get => field ?? DragDropCoordinator.Default;
+            set => field = value;
         }
-
-        private DragDropCoordinator coordinator = null;
 
         private CanvasGroup canvasGroup = null;
         private RectTransform rectTransform = null;

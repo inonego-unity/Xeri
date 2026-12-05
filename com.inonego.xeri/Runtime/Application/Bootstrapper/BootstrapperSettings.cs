@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : BootstrapperSettings.cs
-수정일 : 2026-11-19
+수정일 : 2026-12-03
 
 # 설명
 BootStrapper 실행에 필요한 씬 인덱스와 초기화 모듈 에셋 목록을 저장하는 설정 에셋.
@@ -35,15 +35,26 @@ namespace inonego.Xeri.Bootstrapper
 
     #region 상수
 
+        // ------------------------------------------------------------
+        /// <summary>
+        /// 설정 에셋을 두는 Resources 폴더 경로.
+        /// </summary>
+        // ------------------------------------------------------------
         public const string ResourcesDirectory = "Assets/Resources";
+
+        // ------------------------------------------------------------
+        /// <summary>
+        /// 설정 에셋 이름.
+        /// </summary>
+        // ------------------------------------------------------------
         public const string ResourcesFileName = "BootstrapperSettings";
+
+        // ------------------------------------------------------------
+        /// <summary>
+        /// 설정 에셋의 전체 경로.
+        /// </summary>
+        // ------------------------------------------------------------
         public const string ResourcesAssetPath = ResourcesDirectory + "/" + ResourcesFileName + ".asset";
-
-    #endregion
-
-    #region 필드
-
-        private static BootstrapperSettings instance;
 
     #endregion
 
@@ -58,12 +69,12 @@ namespace inonego.Xeri.Bootstrapper
         {
             get
             {
-                if (instance == null)
+                if (field == null)
                 {
-                    instance = Load();
+                    field = Load();
                 }
 
-                return instance;
+                return field;
             }
         }
 

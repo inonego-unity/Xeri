@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : DropZoneUI.cs
-수정일 : 2026-09-17
+수정일 : 2026-12-03
 # 설명
 UGUI 오브젝트를 Core DropZone으로 등록하는 드롭 가능 UI 컴포넌트.
 ========================================================================= BLOCK_HEADER_END */
@@ -80,11 +80,9 @@ namespace inonego.Xeri.UI.DragDrop
         // ------------------------------------------------------------
         public DragDropCoordinator Coordinator
         {
-            get => coordinator ?? DragDropCoordinator.Default;
-            set => coordinator = value;
+            get => field ?? DragDropCoordinator.Default;
+            set => field = value;
         }
-
-        private DragDropCoordinator coordinator = null;
 
     #endregion
 

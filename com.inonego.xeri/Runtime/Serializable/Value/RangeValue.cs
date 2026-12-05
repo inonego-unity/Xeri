@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : RangeValue.cs
-수정일 : 2026-11-22
+수정일 : 2026-12-03
 
 # 설명
 값을 [Min, Max] 범위로 제한해 관리하는 클래스.
@@ -35,8 +35,7 @@ namespace inonego.Xeri.Serializable
 
     #region 필드
 
-        IReadOnlyValue<Range<T>> IReadOnlyRangeValue<T>.Range => range;
-        IValue<Range<T>>         IRangeValue<T>        .Range => range;
+        IValue<Range<T>> IRangeValue<T>.Range => range;
 
         // ------------------------------------------------------------
         /// <summary>
@@ -102,7 +101,7 @@ namespace inonego.Xeri.Serializable
         /// 복제에 사용할 빈 RangeValue 를 만든다.
         /// </summary>
         // ------------------------------------------------------------
-        public override Value<T> @new() => new RangeValue<T>();
+        public override RangeValue<T> @new() => new RangeValue<T>();
 
         // ------------------------------------------------------------
         /// <summary>

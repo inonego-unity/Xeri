@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : NumericFModifier.cs
-수정일 : 2026-11-22
+수정일 : 2026-12-03
 
 # 설명
 float 값에 SET / ADD / SUB / MUL / DIV / MIN / MAX 수치 연산을 적용하는 IModifier<float> 구현.
@@ -183,7 +183,7 @@ namespace inonego.Xeri.Serializable
         /// 복제에 사용할 빈 NumericFModifier 를 만든다.
         /// </summary>
         // ------------------------------------------------------------
-        public override IModifier<float> @new() => new NumericFModifier();
+        public override NumericFModifier @new() => new NumericFModifier();
 
     #endregion
 

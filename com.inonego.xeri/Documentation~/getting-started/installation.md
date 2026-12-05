@@ -1,10 +1,13 @@
 # 설치와 요구 환경
 
-Xeri는 Unity 6 계열 프로젝트에서 사용하는 UPM foundation package입니다.
+Xeri는 Unity 7 계열 프로젝트에서 사용하는 UPM foundation package입니다.
 
 ## 요구 Unity 버전
 
-현재 `package.json`의 최소 Unity 버전은 `6000.0`입니다.
+현재 `package.json`의 최소 Unity 버전은 `7000.0`입니다.
+
+C# 14 문법과 `System.Threading.Lock`을 사용하므로 .NET 10 / C# 14로 컴파일하는 Editor(7000.0.0a22 이상)와 대상 플랫폼이 필요합니다.
+.NET Standard 2.1 / C# 9로 남는 플랫폼에서는 컴파일되지 않습니다.
 
 ## 패키지 의존성
 

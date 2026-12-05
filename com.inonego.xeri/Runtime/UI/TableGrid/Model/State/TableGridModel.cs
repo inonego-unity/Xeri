@@ -68,11 +68,9 @@ namespace inonego.Xeri.UI.TableGrid
         // ------------------------------------------------------------
         public TableGridQueryState Query
         {
-            get => query;
-            set => query = value ?? TableGridQueryState.Empty;
-        }
-
-        private TableGridQueryState query = TableGridQueryState.Empty;
+            get => field;
+            set => field = value ?? TableGridQueryState.Empty;
+        } = TableGridQueryState.Empty;
 
     #endregion
 

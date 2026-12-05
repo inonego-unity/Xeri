@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : PickerDefaultTextures.cs
-수정일 : 2026-11-22
+수정일 : 2026-12-03
 
 # 설명
 Picker view에서 사용하는 기본 런타임 텍스처를 제공한다.
@@ -23,8 +23,6 @@ namespace inonego.Xeri.UI.Picker
         private const int checkerSize = 48;
         private const int checkerCellSize = 8;
 
-        private static Texture2D grayChecker = null;
-
         // ------------------------------------------------------------
         /// <summary>
         /// 회색 checker 기본 이미지.
@@ -34,12 +32,12 @@ namespace inonego.Xeri.UI.Picker
         {
             get
             {
-                if (grayChecker == null)
+                if (field == null)
                 {
-                    grayChecker = CreateGrayChecker();
+                    field = CreateGrayChecker();
                 }
 
-                return grayChecker;
+                return field;
             }
         }
 

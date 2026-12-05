@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : EditorTypeIndex.cs
-수정일 : 2026-10-30
+수정일 : 2026-12-03
 
 # 설명
 Unity TypeCache 기반의 공통 Editor 타입 인덱스.
@@ -64,15 +64,14 @@ namespace inonego.Xeri.Editor
         {
             get
             {
-                if (playerTypes == null)
+                if (field == null)
                 {
-                    playerTypes = BuildPlayerTypeList();
+                    field = BuildPlayerTypeList();
                 }
 
-                return playerTypes;
+                return field;
             }
         }
-        private static IReadOnlyList<Type> playerTypes;
 
         // ------------------------------------------------------------
         /// <summary>

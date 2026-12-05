@@ -28,13 +28,35 @@ namespace inonego.Xeri.Application
 
         private sealed class Ownership
         {
+            // ------------------------------------------------------------
+            /// <summary>
+            /// 소유를 등록한 순번.
+            /// </summary>
+            // ------------------------------------------------------------
             public long Order;
+
+            // ------------------------------------------------------------
+            /// <summary>
+            /// 동기로 해제할 자원.
+            /// </summary>
+            // ------------------------------------------------------------
             public IDisposable Resource;
+
+            // ------------------------------------------------------------
+            /// <summary>
+            /// 비동기 정리 작업.
+            /// </summary>
+            // ------------------------------------------------------------
             public Func<Task> CloseAsync;
         }
 
         private sealed class Operation
         {
+            // ------------------------------------------------------------
+            /// <summary>
+            /// 진행 작업의 완료를 지켜보는 작업.
+            /// </summary>
+            // ------------------------------------------------------------
             public Task Observation;
         }
 
@@ -106,7 +128,7 @@ namespace inonego.Xeri.Application
         private readonly CancellationToken cancellationToken;
         private readonly ApplicationScope parent;
 
-        private static readonly object sync = new();
+        private static readonly Lock sync = new();
         private static long nextOwnershipOrder;
         private readonly CancellationTokenSource cancellationSource;
         private readonly List<ApplicationScope> children = new();

@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : BooleanModifier.cs
-수정일 : 2026-11-22
+수정일 : 2026-12-03
 
 # 설명
 bool 값에 SET / AND / OR / XOR 논리 연산을 적용하는 IModifier<bool> 구현.
@@ -81,7 +81,7 @@ namespace inonego.Xeri.Serializable
         /// 복제에 사용할 빈 BooleanModifier 를 만든다.
         /// </summary>
         // ------------------------------------------------------------
-        public override IModifier<bool> @new() => new BooleanModifier();
+        public override BooleanModifier @new() => new BooleanModifier();
 
     #endregion
 

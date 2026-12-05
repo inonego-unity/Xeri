@@ -4,7 +4,7 @@
 
 게임마다 달라지는 규칙과 콘텐츠는 프로젝트에 남기고, 여러 프로젝트에서 반복되는 **초기화, 소유권, 데이터 접근, 재생, 직렬화, 작업 상태 등 Core 기반 기능**을 재사용 가능한 형태로 제공합니다. Entity·Spawn·HP·Ability 등의 게임 모듈은 별도 Xeri-Game 패키지가 담당합니다.
 
-> Unity 6 · UPM package · Runtime-first modular framework
+> Unity 7 · UPM package · Runtime-first modular framework
 
 ## Xeri가 해결하려는 문제
 

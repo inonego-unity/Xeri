@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : IRangeValue.cs
-수정일 : 2026-05-07
+수정일 : 2026-12-03
 
 # 설명
 RangeValue 인터페이스 모음.
@@ -15,11 +15,11 @@ namespace inonego.Xeri.Serializable
 {
     using Primitive; // inonego.Xeri.Primitive
 
-    // ===================================================================
+    // ============================================================
     /// <summary>
     /// 범위 제한 Value 읽기 전용 뷰 인터페이스.
     /// </summary>
-    // ===================================================================
+    // ============================================================
     public interface IReadOnlyRangeValue<T> : IReadOnlyValue<T>, IComparable<T>
     where T : struct, IComparable<T>
     {
@@ -45,11 +45,11 @@ namespace inonego.Xeri.Serializable
         T Max { get; }
     }
 
-    // ===================================================================
+    // ============================================================
     /// <summary>
     /// 범위 제한 Value 변경 가능 인터페이스.
     /// </summary>
-    // ===================================================================
+    // ============================================================
     public interface IRangeValue<T> : IReadOnlyRangeValue<T>, IValue<T>
     where T : struct, IComparable<T>
     {
@@ -59,5 +59,12 @@ namespace inonego.Xeri.Serializable
         /// </summary>
         // ------------------------------------------------------------
         new IValue<Range<T>> Range { get; }
+
+        // ------------------------------------------------------------
+        /// <summary>
+        /// IReadOnlyRangeValue 기본 구현. Range 를 반환한다.
+        /// </summary>
+        // ------------------------------------------------------------
+        IReadOnlyValue<Range<T>> IReadOnlyRangeValue<T>.Range => Range;
     }
 }

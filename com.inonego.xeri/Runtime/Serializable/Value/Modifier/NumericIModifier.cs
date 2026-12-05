@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : NumericIModifier.cs
-수정일 : 2026-11-22
+수정일 : 2026-12-03
 
 # 설명
 int 값에 SET / ADD / SUB / MUL / DIV / MIN / MAX 수치 연산을 적용하는 IModifier<int> 구현.
@@ -166,7 +166,7 @@ namespace inonego.Xeri.Serializable
         /// 복제에 사용할 빈 NumericIModifier 를 만든다.
         /// </summary>
         // ------------------------------------------------------------
-        public override IModifier<int> @new() => new NumericIModifier();
+        public override NumericIModifier @new() => new NumericIModifier();
 
     #endregion
 

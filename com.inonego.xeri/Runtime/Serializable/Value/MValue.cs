@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : MValue.cs
-수정일 : 2026-11-24
+수정일 : 2026-12-03
 
 # 설명
 Order 순서로 적용되는 IModifier<T> 목록을 가지는 Modifiable Value.
@@ -123,7 +123,7 @@ namespace inonego.Xeri.Serializable
         /// 복제에 사용할 빈 MValue 를 만든다.
         /// </summary>
         // ------------------------------------------------------------
-        public override Value<T> @new() => new MValue<T>();
+        public override MValue<T> @new() => new MValue<T>();
 
         // ----------------------------------------------------------------------
         /// <summary>
@@ -334,31 +334,29 @@ namespace inonego.Xeri.Serializable
     #region 묶음 갱신
 
         // 묶음 범위 안에서 재계산이 미뤄진 변경이 있는지 표시한다.
+        [field: NonSerialized]
         private DirtyFlag BatchDirty
         {
             get
             {
-                batchDirty ??= new();
-                return batchDirty;
+                field ??= new();
+                return field;
             }
         }
-        [NonSerialized]
-        private DirtyFlag batchDirty;
 
         [NonSerialized]
         private int batchDepth;
 
         // 깊이별로 열려 있는 범위의 발급 번호. 같은 깊이에 다시 연 범위와 닫힌 범위를 구별한다.
+        [field: NonSerialized]
         private List<Revision> OpenBatchGenerations
         {
             get
             {
-                openBatchGenerations ??= new();
-                return openBatchGenerations;
+                field ??= new();
+                return field;
             }
         }
-        [NonSerialized]
-        private List<Revision> openBatchGenerations;
 
         [NonSerialized]
         private Revision nextBatchGeneration = Revision.None;
@@ -642,32 +640,30 @@ namespace inonego.Xeri.Serializable
 
     #region Modifier 구독
 
+        [field: NonSerialized]
         private HashSet<IModifier<T>> SubscribedModifiers
         {
             get
             {
-                subscribedModifiers ??= new
+                field ??= new
                 (
                     ReferenceEqualityComparer<IModifier<T>>.Instance
                 );
 
-                return subscribedModifiers;
+                return field;
             }
         }
-        [NonSerialized]
-        private HashSet<IModifier<T>> subscribedModifiers;
 
         // 구독·해제마다 메서드 그룹 delegate를 새로 만들지 않도록 한 번만 만든다.
+        [field: NonSerialized]
         private Action ModifierChangeHandler
         {
             get
             {
-                modifierChangeHandler ??= HandleModifierChange;
-                return modifierChangeHandler;
+                field ??= HandleModifierChange;
+                return field;
             }
         }
-        [NonSerialized]
-        private Action modifierChangeHandler;
 
         // ----------------------------------------------------------------------
         /// <summary>

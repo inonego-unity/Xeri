@@ -3,7 +3,8 @@
   "version": "0.0.1",
   "displayName": "Xeri",
   "description": "Modular Unity core runtime with bootstrapping, serialization, playback, and editor tooling.",
-  "unity": "6000.0",
+  "unity": "7000.0",
+  "unityRelease": "0a22",
   "author": {
     "name": "inonego"
   },

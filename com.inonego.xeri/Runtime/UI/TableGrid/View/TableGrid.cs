@@ -2482,16 +2482,16 @@ namespace inonego.Xeri.UI.TableGrid
         // --------------------------------------------------------------------------------
         public string SearchText
         {
-            get => searchText;
+            get => field;
             set
             {
                 value ??= string.Empty;
-                if (value == searchText)
+                if (value == field)
                 {
                     return;
                 }
 
-                searchText = value;
+                field = value;
                 if (source is ITableGridSearchableSource searchable)
                 {
                     searchable.SetSearch(value, CollectSearchColumns());
@@ -2500,8 +2500,7 @@ namespace inonego.Xeri.UI.TableGrid
                 Refresh();
                 RevealSelectionOrFirstPage();
             }
-        }
-        private string searchText = string.Empty;
+        } = string.Empty;
 
         // ----------------------------------------------------------------------
         /// <summary>
@@ -2528,13 +2527,13 @@ namespace inonego.Xeri.UI.TableGrid
         }
         private VisualElement emptyContent;
 
-        // ----------------------------------------------------------------------
+        // --------------------------------------------------------------------------------
         /// <summary>
         /// <br/> 호스트가 소스를 직접 걸러 결과 행만 넘기는 표에서, 지금 걸러진 상태인지 알린다.
         /// <br/> true면 행이 없을 때 EmptyText 대신 NoResultText를 보인다.
         /// <br/> 표 자신의 필터·검색이 걸린 경우는 이 값과 상관없이 NoResultText를 보인다.
         /// </summary>
-        // ----------------------------------------------------------------------
+        // --------------------------------------------------------------------------------
         public bool IsSourceNarrowed
         {
             get => isSourceNarrowed;

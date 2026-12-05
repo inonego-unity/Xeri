@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : ManagedReferenceTypeCatalog.cs
-수정일 : 2026-11-19
+수정일 : 2026-12-03
 
 # 설명
 SerializeReference 필드에 생성할 구현 타입과 generic argument 타입 후보를 제공한다.
@@ -54,13 +54,6 @@ namespace inonego.Xeri.Serializable.Editor
 
         // ------------------------------------------------------------
         /// <summary>
-        /// Picker에 표시할 선언 타입 계약을 반영한 이름이다.
-        /// </summary>
-        // ------------------------------------------------------------
-        private string cachedDisplayName;
-
-        // ------------------------------------------------------------
-        /// <summary>
         /// 타입 선택 UI에 표시할 이름을 반환한다.
         /// </summary>
         // ------------------------------------------------------------
@@ -68,8 +61,8 @@ namespace inonego.Xeri.Serializable.Editor
         {
             get
             {
-                cachedDisplayName ??= ManagedReferenceTypeCatalog.GetDisplayName(Type, fixedArguments);
-                return cachedDisplayName;
+                field ??= ManagedReferenceTypeCatalog.GetDisplayName(Type, fixedArguments);
+                return field;
             }
         }
 

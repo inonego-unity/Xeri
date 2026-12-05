@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : ValueDrawerHelper.cs
-수정일 : 2026-10-30
+수정일 : 2026-12-03
 
 # 설명
 ValueDrawer·RangeValueDrawer·MValueDrawer가 공유하는 UXML/USS 로딩과 상태 처리.
@@ -28,17 +28,14 @@ namespace inonego.Xeri.Serializable.Editor
     // ============================================================
     internal static class ValueDrawerHelper
     {
-        private static StyleSheet _stylesheet;
-        private static VisualTreeAsset _layout;
-
         private static StyleSheet Stylesheet
         {
             get
             {
-                if (_stylesheet != null) return _stylesheet;
+                if (field != null) return field;
                 var dir = EditorAssetHelper.GetScriptDirectory(typeof(ValueDrawerHelper));
-                _stylesheet = AssetDatabase.LoadAssetAtPath<StyleSheet>($"{dir}/ValueDrawer.uss");
-                return _stylesheet;
+                field = AssetDatabase.LoadAssetAtPath<StyleSheet>($"{dir}/ValueDrawer.uss");
+                return field;
             }
         }
 
@@ -46,11 +43,11 @@ namespace inonego.Xeri.Serializable.Editor
         {
             get
             {
-                if (_layout != null) return _layout;
+                if (field != null) return field;
 
                 var dir = EditorAssetHelper.GetScriptDirectory(typeof(ValueDrawerHelper));
-                _layout = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>($"{dir}/ValueDrawer.uxml");
-                return _layout;
+                field = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>($"{dir}/ValueDrawer.uxml");
+                return field;
             }
         }
 

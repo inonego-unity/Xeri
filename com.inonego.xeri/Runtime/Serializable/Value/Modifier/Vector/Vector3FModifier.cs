@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : Vector3FModifier.cs
-수정일 : 2026-11-22
+수정일 : 2026-12-03
 
 # 설명
 Vector3 값에 NumericFOperation 수치 연산을 성분마다 적용하는 IModifier<Vector3> 구현.
@@ -67,7 +67,7 @@ namespace inonego.Xeri.Serializable
         /// 복제에 사용할 빈 Vector3FModifier 를 만든다.
         /// </summary>
         // ------------------------------------------------------------
-        public override IModifier<Vector3> @new() => new Vector3FModifier();
+        public override Vector3FModifier @new() => new Vector3FModifier();
 
     #endregion
 

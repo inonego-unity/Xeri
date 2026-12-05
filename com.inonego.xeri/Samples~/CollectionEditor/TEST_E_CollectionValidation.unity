@@ -420,10 +420,6 @@ MonoBehaviour:
   referenceWrapper:
     Value:
       rid: 8660677556271317133
-  numericF:
-    value: 1.25
-  numericI:
-    value: 42
   booleanModifier:
     operation: 3
     value: 1

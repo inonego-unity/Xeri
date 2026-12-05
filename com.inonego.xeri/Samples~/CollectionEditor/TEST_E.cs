@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_E.cs
-수정일 : 2026-11-01
+수정일 : 2026-12-03
 
 # 설명
 Xeri PropertyDrawer와 Collection Editor의 Inspector 사용 예제를 한 컴포넌트에 제공하는 샘플 MonoBehaviour.
@@ -134,17 +134,13 @@ namespace inonego.Xeri.Samples
         [SerializeField] private XType xType = new(typeof(TEST_E));
         [SerializeField] private SerializeReferenceWrapper<IGameObjectProvider> referenceWrapper = new(new PrefabGameObjectProvider());
 
-        [Header("20. XNumericF / XNumericI")]
-        [SerializeField] private XNumericF numericF = new(1.25f);
-        [SerializeField] private XNumericI numericI = new(42);
-
-        [Header("21. Modifiers")]
+        [Header("20. Modifiers")]
         [SerializeField] private BooleanModifier booleanModifier = new(BooleanOperation.XOR, true);
         [SerializeField] private NumericIModifier numericIModifier = new(NumericIOperation.ADD, 10);
         [SerializeField] private NumericFModifier numericFModifier = new(NumericFOperation.MUL, 1.5f);
         [SerializeField] private StringModifier stringModifier = new(StringOperation.SET, "Xeri");
 
-        [Header("22. CollectionEditor List / Array")]
+        [Header("21. CollectionEditor List / Array")]
         [CollectionEditor]
         [SerializeField] private List<int> collectionInts = new()
         {
@@ -168,7 +164,7 @@ namespace inonego.Xeri.Samples
             new(StringOperation.SET, "B"),
         };
 
-        [Header("23. CollectionEditor Type-aware Add")]
+        [Header("22. CollectionEditor Type-aware Add")]
         [CollectionEditor]
         [SerializeField] private List<BooleanOperation> collectionEnums = new();
 

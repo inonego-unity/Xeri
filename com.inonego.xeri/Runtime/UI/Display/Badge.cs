@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : Badge.cs
-수정일 : 2026-11-19
+수정일 : 2026-12-03
 
 # 설명
 짧은 상태·분류 표식을 그리는 UI Toolkit 요소. Runtime과 Editor UI에서 함께 쓴다.
@@ -107,14 +107,13 @@ namespace inonego.Xeri.UI
         [UxmlAttribute]
         public BadgeSizing Sizing
         {
-            get => sizing;
+            get => field;
             set
             {
-                sizing = value;
+                field = value;
                 EnableInClassList(FixedUssClassName, value == BadgeSizing.Fixed);
             }
         }
-        private BadgeSizing sizing;
 
         // ------------------------------------------------------------
         /// <summary>
@@ -124,14 +123,13 @@ namespace inonego.Xeri.UI
         [UxmlAttribute]
         public BadgeTone Tone
         {
-            get => tone;
+            get => field;
             set
             {
-                tone = value;
+                field = value;
                 EnableInClassList(AccentUssClassName, value == BadgeTone.Accent);
             }
         }
-        private BadgeTone tone;
 
         // ------------------------------------------------------------
         /// <summary>
@@ -140,14 +138,13 @@ namespace inonego.Xeri.UI
         // ------------------------------------------------------------
         public Color? TextColor
         {
-            get => textColor;
+            get => field;
             set
             {
-                textColor = value;
+                field = value;
                 style.color = value.HasValue ? new StyleColor(value.Value) : new StyleColor(StyleKeyword.Null);
             }
         }
-        private Color? textColor;
 
         // ------------------------------------------------------------
         /// <summary>
@@ -156,14 +153,13 @@ namespace inonego.Xeri.UI
         // ------------------------------------------------------------
         public Color? BackgroundColor
         {
-            get => backgroundColor;
+            get => field;
             set
             {
-                backgroundColor = value;
+                field = value;
                 style.backgroundColor = value.HasValue ? new StyleColor(value.Value) : new StyleColor(StyleKeyword.Null);
             }
         }
-        private Color? backgroundColor;
 
     #endregion
 

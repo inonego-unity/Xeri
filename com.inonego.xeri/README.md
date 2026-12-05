@@ -1,6 +1,6 @@
 # Xeri Core
 
-`com.inonego.xeri`는 Unity 공통 Runtime·Editor 기능을 제공하는 Xeri Core 패키지입니다. Unity 6 이상을 기준으로 합니다.
+`com.inonego.xeri`는 Unity 공통 Runtime·Editor 기능을 제공하는 Xeri Core 패키지입니다. Unity 7000.0 이상(.NET 10 / C# 14)을 기준으로 합니다.
 
 Entity·Spawn·Actor·WorldObject·State Machine 및 Ability·Execution·HP·AI 등의 게임 기능은 [Xeri Game](https://github.com/inonego-unity/Xeri-Game) 패키지(`com.inonego.xeri.game`)가 담당합니다. Game은 Core의 키 생성·직렬화·Condition·일반 유틸리티를 사용하며, Core는 Game에 의존하지 않습니다.
 

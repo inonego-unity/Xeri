@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_ValueClone.cs
-수정일 : 2026-11-22
+수정일 : 2026-12-03
 
 # 설명
 Value·RangeValue·MValue의 Clone·CloneFrom 상태 복제를 검증한다.
@@ -87,7 +87,7 @@ namespace inonego.Xeri.TEST.Serializable._Value
             /// 복제에 사용할 같은 타입의 빈 인스턴스를 만든다.
             /// </summary>
             // ------------------------------------------------------------
-            public override IModifier<float> @new() => new OwnNewModifier();
+            public override NumericFModifier @new() => new OwnNewModifier();
         }
 
         // ============================================================
@@ -122,7 +122,7 @@ namespace inonego.Xeri.TEST.Serializable._Value
             /// 복제에 사용할 같은 타입의 빈 인스턴스를 만든다.
             /// </summary>
             // ------------------------------------------------------------
-            public override IModifier<float> @new() => new ThrowingCloneModifier();
+            public override NumericFModifier @new() => new ThrowingCloneModifier();
 
             // ------------------------------------------------------------
             /// <summary>

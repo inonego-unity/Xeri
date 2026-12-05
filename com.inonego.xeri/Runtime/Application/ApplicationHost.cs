@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : ApplicationHost.cs
-수정일 : 2026-11-03
+수정일 : 2026-12-03
 
 # 설명
 Unity Play Session의 시작과 종료를 ApplicationRuntime에 연결한다.
@@ -61,7 +61,7 @@ namespace inonego.Xeri.Application
             }
         }
 
-        private static readonly object sync = new();
+        private static readonly Lock sync = new();
         private static TaskCompletionSource<bool> startupPromise;
         private static Task previousStops = Task.CompletedTask;
         private static Revision sessionGeneration;

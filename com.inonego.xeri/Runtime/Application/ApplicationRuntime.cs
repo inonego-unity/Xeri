@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : ApplicationRuntime.cs
-수정일 : 2026-11-03
+수정일 : 2026-12-03
 
 # 설명
 Application 실행 세대의 순차 초기화와 종료 경계를 관리한다.
@@ -89,7 +89,7 @@ namespace inonego.Xeri.Application
         }
         private Exception failure;
 
-        private readonly object sync = new();
+        private readonly Lock sync = new();
         private Task initializationTask;
         private TaskCompletionSource<bool> stopPromise;
 
