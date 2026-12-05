@@ -10,7 +10,8 @@ Keyed 변형은 Order와 독립적인 unique Key lookup을 제공한다.
 항목 목록(entries)이 직렬화 원본이며 정렬·삽입·열거는 XOrderedBase가 맡는다.
 동일 Order는 기존 항목 뒤에 삽입하여 안정적인 순서를 유지한다.
 Keyed 변형은 항목이 8개를 넘으면 Key 조회용 인덱스를 만들어 쓰고, 그 이하는 목록을 직접 훑는다.
-인덱스는 직렬화하지 않는 조회용 캐시이며 역직렬화·Editor 정규화·전체 삭제·복제 재구성 뒤에는 다시 만든다.
+인덱스는 직렬화하지 않는 조회용 캐시이며 역직렬화·Editor 정규화·전체 삭제·복제 재구성 뒤에는 무효로 표시했다가 다음 조회에서 다시 채운다.
+인덱스 사전은 처음 한 번만 만들고 다시 채울 때는 비워 재사용한다. 이전보다 많이 채우지 않으면 비우고 다시 채워도 할당이 없다.
 직렬화 데이터에 중복 Key가 있으면 앞쪽 항목이 조회에 쓰인다.
 CloneFrom은 두 변형 모두 XOrderedBase의 같은 규칙을 따르며 Key가 있으면 같은 Key, 없으면 같은 위치의 기존 값을 짝으로 재사용한다.
 Keyed 변형의 CopyFrom은 CloneFrom과 달리 값을 복제하지 않고 source와 공유한다.
@@ -178,9 +179,13 @@ namespace inonego.Xeri.Serializable
 
     #region 필드
 
-        // Key 조회용 캐시이며 직렬화하지 않는다. 목록이 바뀌었다고 알리면 비운다.
+        // Key 조회용 캐시이며 직렬화하지 않는다. 목록이 바뀌었다고 알리면 무효로 표시하고, 다시 만들 때 같은 사전을 비워 재사용한다.
         [NonSerialized]
         private Dictionary<TKey, XOrderedEntry<TOrder, TKey, TValue>> index;
+
+        // 인덱스가 현재 항목 목록과 맞는지 나타낸다.
+        [NonSerialized]
+        private bool isIndexValid;
 
         // 인덱스를 만들 때 같은 Key가 둘 이상 있었는지 나타낸다. 그러면 삭제 뒤에 인덱스를 다시 만든다.
         [NonSerialized]
@@ -291,7 +296,7 @@ namespace inonego.Xeri.Serializable
 
             InsertEntry(entry);
 
-            if (index != null && key is not null)
+            if (isIndexValid && key is not null)
             {
                 index.TryAdd(key, entry);
             }
@@ -314,7 +319,7 @@ namespace inonego.Xeri.Serializable
 
             Entries[FindPos(entry)] = replaced;
 
-            if (index != null && key is not null)
+            if (isIndexValid && key is not null)
             {
                 index[key] = replaced;
             }
@@ -337,11 +342,11 @@ namespace inonego.Xeri.Serializable
             Entries.RemoveAt(FindPos(entry));
 
             // 같은 Key가 더 남아 있을 수 있으면 인덱스를 다시 만든다.
-            if (index != null)
+            if (isIndexValid)
             {
                 if (hasDuplicateKeys)
                 {
-                    index = null;
+                    isIndexValid = false;
                 }
                 else if (key is not null)
                 {
@@ -419,27 +424,37 @@ namespace inonego.Xeri.Serializable
 
         // ------------------------------------------------------------
         /// <summary>
-        /// 항목 목록이 바뀌었으므로 Key 인덱스를 비운다.
+        /// 항목 목록이 바뀌었으므로 Key 인덱스를 무효로 표시한다.
         /// </summary>
         // ------------------------------------------------------------
         protected override void OnEntriesChanged()
         {
-            index = null;
+            isIndexValid = false;
         }
 
         // ------------------------------------------------------------
         /// <summary>
-        /// 아직 없으면 항목 목록에서 Key 인덱스를 만든다.
+        /// <br/> 무효면 항목 목록에서 Key 인덱스를 다시 만든다.
+        /// <br/> 처음에만 사전을 만들고 이후에는 비워 재사용한다.
         /// </summary>
         // ------------------------------------------------------------
         private void EnsureIndex()
         {
-            if (index != null)
+            if (isIndexValid)
             {
                 return;
             }
 
-            index = new Dictionary<TKey, XOrderedEntry<TOrder, TKey, TValue>>(Entries.Count);
+            if (index == null)
+            {
+                index = new Dictionary<TKey, XOrderedEntry<TOrder, TKey, TValue>>(Entries.Count);
+            }
+            else
+            {
+                index.Clear();
+            }
+
+            isIndexValid = true;
             hasDuplicateKeys = false;
 
             for (var position = 0; position < Entries.Count; position++)

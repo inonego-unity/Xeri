@@ -90,7 +90,7 @@ if (keyed.TryGetValue("music", out var value))
 
 - 항목(`XOrderedEntry<TOrder, TValue>`, `XOrderedEntry<TOrder, TKey, TValue>`)은 값 형식이라 인덱서·열거·`TryGetEntry`의 결과는 복사본입니다. `Order`, `Key`, `Value`와 `Deconstruct`로 읽습니다.
 - `TOrder`는 구조체이며 `Comparer<TOrder>.Default`로 비교합니다(`int`, `float`, `enum` 등). `IComparable<TOrder>`를 구현한 형식은 박싱 없이 비교합니다.
-- Key가 있는 변형은 항목이 8개를 넘으면 Key 조회에 인덱스(직렬화하지 않는 캐시)를 만들어 `ContainsKey`, `TryGetValue`, `TryGetEntry`, 중복 검사를 O(1)로 처리하고, 그 이하는 목록을 직접 훑습니다. 역직렬화·Inspector 정규화·전체 삭제·복제 재구성 뒤에는 다시 만듭니다.
+- Key가 있는 변형은 항목이 8개를 넘으면 Key 조회에 인덱스(직렬화하지 않는 캐시)를 만들어 `ContainsKey`, `TryGetValue`, `TryGetEntry`, 중복 검사를 O(1)로 처리하고, 그 이하는 목록을 직접 훑습니다. 역직렬화·Inspector 정규화·전체 삭제·복제 재구성 뒤에는 다음 조회에서 다시 채웁니다. 인덱스 사전은 비워 재사용하므로 `Clear` 뒤 다시 채워도 이전보다 많지 않으면 할당이 없습니다.
 - 직렬화 데이터에 같은 Key가 둘 이상 있으면 앞쪽 항목이 조회에 쓰입니다.
 
 ## 얕은 복사와 교체

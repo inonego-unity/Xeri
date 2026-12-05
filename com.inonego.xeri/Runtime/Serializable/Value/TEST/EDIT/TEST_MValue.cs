@@ -105,6 +105,105 @@ namespace inonego.Xeri.TEST.Serializable._Value
             }
         }
 
+        // ============================================================
+        /// <summary>
+        /// 구독과 해제 횟수를 세는 테스트 전용 수정자.
+        /// </summary>
+        // ============================================================
+        private sealed class TestCountingModifier : IModifier<int>
+        {
+            private Action changed;
+
+            // ------------------------------------------------------------
+            /// <summary>
+            /// 구독 접근자가 호출된 횟수.
+            /// </summary>
+            // ------------------------------------------------------------
+            public int AddCount { get; private set; }
+
+            // ------------------------------------------------------------
+            /// <summary>
+            /// 해제 접근자가 호출된 횟수.
+            /// </summary>
+            // ------------------------------------------------------------
+            public int RemoveCount { get; private set; }
+
+            // ------------------------------------------------------------
+            /// <summary>
+            /// 현재 구독자가 있는지 여부.
+            /// </summary>
+            // ------------------------------------------------------------
+            public bool HasSubscriber
+            {
+                get
+                {
+                    return changed != null;
+                }
+            }
+
+            // ------------------------------------------------------------
+            /// <summary>
+            /// 입력에 의존하므로 false를 반환한다.
+            /// </summary>
+            // ------------------------------------------------------------
+            public bool Replaces
+            {
+                get
+                {
+                    return false;
+                }
+            }
+
+            // ------------------------------------------------------------
+            /// <summary>
+            /// 접근자 호출 횟수를 세며 구독을 보관한다.
+            /// </summary>
+            // ------------------------------------------------------------
+            public event Action OnChange
+            {
+                add
+                {
+                    AddCount++;
+                    changed += value;
+                }
+                remove
+                {
+                    RemoveCount++;
+                    changed -= value;
+                }
+            }
+
+            // ------------------------------------------------------------
+            /// <summary>
+            /// 값에 1을 더한다.
+            /// </summary>
+            // ------------------------------------------------------------
+            public int Modify(int value)
+            {
+                return value + 1;
+            }
+
+            // ------------------------------------------------------------
+            /// <summary>
+            /// 같은 타입의 빈 인스턴스를 만든다.
+            /// </summary>
+            // ------------------------------------------------------------
+            public IModifier<int> @new()
+            {
+                return new TestCountingModifier();
+            }
+
+            // ------------------------------------------------------------
+            /// <summary>
+            /// 복사할 상태가 없다.
+            /// </summary>
+            // ------------------------------------------------------------
+            public void CloneFrom(IModifier<int> source)
+            {
+                // NONE
+            }
+        }
+
     #endregion
 
     #region E-1: Base와 Modified 갱신 및 통지
@@ -475,6 +574,41 @@ namespace inonego.Xeri.TEST.Serializable._Value
             modifier.Value = 9;
 
             Assert.AreEqual(10, value.Modified);
+        }
+
+        // ------------------------------------------------------------
+        /// <summary>
+        /// 제거는 목록에 남은 Modifier의 구독을 다시 하지 않는다.
+        /// </summary>
+        // ------------------------------------------------------------
+        [Test]
+        public void TEST_MValue_RemoveModifier_남은Modifier_구독유지()
+        {
+            var value = new MValue<int>(0);
+            var kept = new TestCountingModifier();
+            var removed = new TestCountingModifier();
+
+            value.AddModifier("KEEP", kept);
+            value.AddModifier("FIRST", removed);
+            value.AddModifier("SECOND", removed);
+
+            var keptAddCount = kept.AddCount;
+            var keptRemoveCount = kept.RemoveCount;
+            var removedRemoveCount = removed.RemoveCount;
+
+            // 같은 인스턴스가 다른 key로 남아 있으면 구독을 해제하지 않는다.
+            Assert.IsTrue(value.RemoveModifier("FIRST"));
+            Assert.AreEqual(removedRemoveCount, removed.RemoveCount);
+            Assert.IsTrue(removed.HasSubscriber);
+
+            Assert.IsTrue(value.RemoveModifier("SECOND"));
+            Assert.AreEqual(removedRemoveCount + 1, removed.RemoveCount);
+            Assert.IsFalse(removed.HasSubscriber);
+
+            Assert.IsFalse(value.RemoveModifier("MISSING"));
+            Assert.AreEqual(keptAddCount, kept.AddCount);
+            Assert.AreEqual(keptRemoveCount, kept.RemoveCount);
+            Assert.IsTrue(kept.HasSubscriber);
         }
 
         [Test]

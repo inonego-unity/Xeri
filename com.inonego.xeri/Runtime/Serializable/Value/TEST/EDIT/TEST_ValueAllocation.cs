@@ -170,7 +170,8 @@ namespace inonego.Xeri.TEST.Serializable._Value
             var temporary = new NumericFModifier(NumericFOperation.MUL, 2f);
             var chain = new ModifierChain<float>();
 
-            for (var index = 0; index < 6; index++)
+            // Key 인덱스를 만드는 크기로 채운다.
+            for (var index = 0; index < 12; index++)
             {
                 value.AddModifier("KEY_" + index, added, order: index);
             }
@@ -180,7 +181,7 @@ namespace inonego.Xeri.TEST.Serializable._Value
                 chain.CopyFrom(value.Modifiers);
                 chain.Replace("KEY_3", temporary);
                 chain.Add(5, "TEMPORARY", temporary);
-                chain.Remove("KEY_5");
+                chain.Remove("KEY_7");
                 chain.Apply(value.Base);
             };
 

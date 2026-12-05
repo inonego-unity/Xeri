@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : TEST_XOrdered.cs
-수정일 : 2026-11-24
+수정일 : 2026-12-05
 
 # 설명
 XOrdered의 기본 정렬·조회와 키 기반 고유성·안정 정렬, Key 인덱스, JSON 직렬화와 관리 참조 공유를 함께 검증한다.
@@ -11,6 +11,9 @@ XOrdered의 기본 정렬·조회와 키 기반 고유성·안정 정렬, Key �
  P: 대량 데이터 정렬과 조회 일관성
  I: 키 있는 XOrdered의 Key 인덱스 일관성, 중복·null Key, 직렬화 복원
  S: Unity JSON 직렬화 계약과 관리 참조 공유
+
+# 특이사항, 제약사항
+할당 검증은 Unity Test Framework의 AllocatingGCMemory 제약을 쓰므로 Unity 밖에서는 실행할 수 없다.
 ========================================================================= BLOCK_HEADER_END */
 
 using System;
@@ -19,6 +22,9 @@ using System.Collections.Generic;
 using System.Reflection;
 
 using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.TestTools.Constraints;
+using Is = UnityEngine.TestTools.Constraints.Is;
 
 using NUnit;
 using NUnit.Framework;
@@ -497,6 +503,44 @@ namespace inonego.Xeri.TEST.Serializable._XOrdered
             Assert.IsFalse(ordered.TryGetEntry("missing", out var entry));
             Assert.IsNull(entry.Value);
             Assert.IsNull(entry.Key);
+        }
+
+        // ------------------------------------------------------------
+        /// <summary>
+        /// 비우고 같은 만큼 다시 채운 뒤의 Key 조회는 할당하지 않는다.
+        /// </summary>
+        // ------------------------------------------------------------
+        [Test]
+        public void TEST_XOrdered_Index_다시채우기_할당없음()
+        {
+            var ordered = new XOrdered<int, string, TestElement>();
+            var keys = new string[16];
+            var values = new TestElement[16];
+
+            for (var number = 0; number < keys.Length; number++)
+            {
+                keys[number] = $"key-{number}";
+                values[number] = new TestElement($"value-{number}");
+            }
+
+            TestDelegate refill = () =>
+            {
+                ordered.Clear();
+
+                for (var number = 0; number < keys.Length; number++)
+                {
+                    ordered.Add(number, keys[number], values[number]);
+                }
+
+                // 항목이 8개를 넘으므로 이 조회가 인덱스를 다시 채운다.
+                ordered.ContainsKey(keys[15]);
+            };
+
+            refill();
+
+            Assert.That(refill, Is.Not.AllocatingGCMemory());
+            Assert.IsTrue(ordered.TryGetValue("key-15", out var last));
+            Assert.AreSame(values[15], last);
         }
 
     #endregion

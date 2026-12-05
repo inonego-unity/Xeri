@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : MValue.cs
-수정일 : 2026-12-08
+수정일 : 2026-12-09
 
 # 설명
 Order 순서로 적용되는 IModifier<T> 목록을 가지는 Modifiable Value.
@@ -11,6 +11,7 @@ Modified 계산은 수정자 목록의 Apply(ModifierChain.cs)를 쓴다.
 Modified 캐시는 runtime derived state이며 Base와 Modifier 변경 시 내부에서 즉시 갱신한다(BeginBatch 범위 안은 범위가 닫힐 때까지 미룬다).
 Set, AddModifier, RemoveModifier, ClearModifiers는 delegate나 closure를 할당하지 않는다.
 동일 Modifier 인스턴스가 여러 Key로 등록되어도 변경 이벤트는 한 번만 구독한다.
+RemoveModifier는 목록에 더 남지 않은 Modifier만 구독을 해제하고 남은 Modifier의 구독은 건드리지 않는다.
 invokeEvent는 외부 이벤트만 제어하며 derived type의 Modified 갱신 hook은 항상 실행한다.
 CloneFrom은 Base와 Modifier 목록(키·Order·상태)을 외부 이벤트 없이 복사하고 Modified를 한 번 다시 계산한다.
 목록 복제는 XOrdered.CloneFrom이 맡고, MValue는 Base 복사 시점과 구독·Modified 재계산을 맡는다.
@@ -301,11 +302,16 @@ namespace inonego.Xeri.Serializable
         public bool RemoveModifier(string key, bool invokeEvent = true)
         {
             var previous = BeginChange();
-            var removed = modifiers.Remove(key);
+            var removed = false;
 
-            if (removed)
+            if (modifiers.TryGetValue(key, out var modifier))
             {
-                ResubscribeModifiers();
+                removed = modifiers.Remove(key);
+
+                if (removed)
+                {
+                    UnsubscribeWhenUnused(modifier);
+                }
             }
 
             EndChange(previous, invokeEvent);
@@ -660,6 +666,33 @@ namespace inonego.Xeri.Serializable
 
             modifier.OnChange -= ModifierChangeHandler;
             modifier.OnChange += ModifierChangeHandler;
+        }
+
+        // ----------------------------------------------------------------------
+        /// <summary>
+        /// <br/> 목록에 더 남아 있지 않은 Modifier만 구독을 해제한다.
+        /// <br/> 남은 Modifier는 건드리지 않으므로 다른 구독자와 공유해도 할당이 없다.
+        /// </summary>
+        // ----------------------------------------------------------------------
+        private void UnsubscribeWhenUnused(IModifier<T> modifier)
+        {
+            if (modifier == null)
+            {
+                return;
+            }
+
+            foreach (var entry in modifiers)
+            {
+                if (ReferenceEquals(entry.Value, modifier))
+                {
+                    return;
+                }
+            }
+
+            if (SubscribedModifiers.Remove(modifier))
+            {
+                modifier.OnChange -= ModifierChangeHandler;
+            }
         }
 
         // ------------------------------------------------------------
