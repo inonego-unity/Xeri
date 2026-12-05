@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : OperationModifier.cs
-수정일 : 2026-11-22
+수정일 : 2026-12-05
 
 # 설명
 연산 종류(Operation)와 피연산자(Value)를 가진 IModifier<T> 구현의 공통 기반.
@@ -11,6 +11,7 @@ Operation·Value 보관과 변경 알림, 같은 구체 타입 사이의 복제�
 CloneFrom은 같은 구체 타입의 source만 받으며 상태가 바뀌면 OnChange를 한 번 발행한다.
 구체 Modifier를 다시 상속하는 타입은 상태가 없어도 @new를 재정의해 자기 타입을 만든다. 재정의하지 않으면 Clone이 실패한다.
 상태를 추가하는 파생 타입은 CloneFrom도 재정의해야 복제가 완전하다.
+OnChange는 구독자를 하나씩 통지해 한 구독자가 던져도 나머지에게 알린 뒤 예외를 전달한다.
 ========================================================================= BLOCK_HEADER_END */
 
 using System;
@@ -50,7 +51,7 @@ namespace inonego.Xeri.Serializable
 
                 operation = value;
 
-                InvokeOnChange();
+                RaiseChange();
             }
         }
 
@@ -71,7 +72,7 @@ namespace inonego.Xeri.Serializable
 
                 this.value = value;
 
-                InvokeOnChange();
+                RaiseChange();
             }
         }
 
@@ -99,7 +100,15 @@ namespace inonego.Xeri.Serializable
         /// OnChange를 발생시킨다.
         /// </summary>
         // ------------------------------------------------------------
-        protected void InvokeOnChange() => OnChange?.Invoke();
+        protected void RaiseChange()
+        {
+            var failures = new ExceptionBuffer();
+
+            // 한 구독자(MValue 등)가 실패해도 같은 Modifier를 쓰는 나머지 구독자는 갱신된다.
+            OnChange.InvokeEach(ref failures);
+
+            failures.ThrowWhenAny("Modifier 변경 이벤트 구독자 여러 개가 실패했습니다.");
+        }
 
     #endregion
 
@@ -161,7 +170,7 @@ namespace inonego.Xeri.Serializable
             // 등록된 MValue의 캐시가 어긋나지 않도록 상태가 바뀐 경우에만 알린다.
             if (changed)
             {
-                InvokeOnChange();
+                RaiseChange();
             }
         }
 

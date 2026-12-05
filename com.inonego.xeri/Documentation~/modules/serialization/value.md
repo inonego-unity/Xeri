@@ -94,6 +94,8 @@ Base를 변경하거나 modifier를 추가·제거하면 `MValue<T>`가 Modified
 - `OnBaseChange`: 실제 Base 값이 바뀔 때 발생합니다.
 - `OnModifiedChange`: modifier 적용 결과가 바뀔 때 발생합니다.
 - 변경 메서드의 `invokeEvent: false`는 외부 이벤트만 억제하며 Modified 캐시는 즉시 갱신합니다. 단, [묶음 범위](#묶음-갱신) 안에서는 재계산이 범위 종료로 미뤄집니다.
+- 구독자가 예외를 던져도 나머지 구독자는 알림을 받습니다. `OnBaseChange`와 `OnModifiedChange`가 함께 나가는 변경에서는 두 이벤트를 모두 통지한 뒤 예외를 전달합니다. `RangeValue`도 범위 변경으로 잘린 Base의 구독자가 실패해도 `Range`의 구독자까지 통지합니다. 실패가 하나면 원래 예외를, 둘 이상이면 `AggregateException`을 던집니다.
+- Modifier의 `OnChange`도 같습니다. 같은 Modifier를 쓰는 MValue 하나의 구독자가 실패해도 다른 MValue의 `Modified`는 갱신됩니다.
 
 ## 묶음 갱신
 

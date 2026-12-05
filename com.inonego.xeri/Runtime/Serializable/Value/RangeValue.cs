@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : RangeValue.cs
-수정일 : 2026-12-03
+수정일 : 2026-12-09
 
 # 설명
 값을 [Min, Max] 범위로 제한해 관리하는 클래스.
@@ -8,6 +8,7 @@ Range(Range<T>)가 변경되면 현재값을 즉시 재조정한다.
 
 # 특이사항, 제약사항
 복제는 Range를 먼저 복사한 뒤 Base를 복사한다. 순서가 바뀌면 이전 범위로 Base가 잘린다.
+Base 구독자가 실패해도 Range 변경까지 통지한 뒤 예외를 전달한다.
 ========================================================================= BLOCK_HEADER_END */
 
 using System;
@@ -189,15 +190,13 @@ namespace inonego.Xeri.Serializable
             var currentBase = currentRange.Clamp(Base);
             @base = currentBase;
 
-            if (!comparer.Equals(previousBase, currentBase))
-            {
-                PublishSerializedChange(previousBase, currentBase);
-            }
+            var failures = new ExceptionBuffer();
 
-            if (!previousRange.Equals(currentRange))
-            {
-                Range.PublishSerializedChange(previousRange, currentRange);
-            }
+            // Base 구독자가 실패해도 Range 변경까지 통지한다.
+            RaiseSerializedChange(previousBase, currentBase, ref failures);
+            Range.RaiseSerializedChange(previousRange, currentRange, ref failures);
+
+            failures.ThrowWhenAny("범위 값 변경 이벤트 구독자 여러 개가 실패했습니다.");
         }
 
     #endregion

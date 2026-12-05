@@ -1,12 +1,13 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : _LambdaModifier.cs
-수정일 : 2026-11-22
+수정일 : 2026-12-09
 
 # 설명
 Func<T, T> 람다를 적용하는 런타임 전용 IModifier<T> 구현.
 
 # 특이사항, 제약사항
 Lambda는 생성자와 CloneFrom으로만 바뀌며, CloneFrom으로 바뀌면 OnChange를 발행한다.
+OnChange는 구독자를 하나씩 통지해 한 구독자가 던져도 나머지에게 알린 뒤 예외를 전달한다.
 외부 mutable closure의 변경은 추적하지 않으며 MValue의 자동 갱신 계약 대상이 아니다.
 복제는 delegate 참조를 공유한다(delegate는 불변).
 결과가 입력과 무관한지 알 수 없으므로 Replaces는 항상 false다.
@@ -52,6 +53,21 @@ namespace inonego.Xeri.Serializable
         /// </summary>
         // ------------------------------------------------------------
         public event Action OnChange = null;
+
+        // ------------------------------------------------------------
+        /// <summary>
+        /// OnChange를 발생시킨다.
+        /// </summary>
+        // ------------------------------------------------------------
+        private void RaiseChange()
+        {
+            var failures = new ExceptionBuffer();
+
+            // 한 구독자(MValue 등)가 실패해도 같은 Modifier를 쓰는 나머지 구독자는 갱신된다.
+            OnChange.InvokeEach(ref failures);
+
+            failures.ThrowWhenAny("Modifier 변경 이벤트 구독자 여러 개가 실패했습니다.");
+        }
 
     #endregion
 
@@ -116,7 +132,7 @@ namespace inonego.Xeri.Serializable
 
             lambda = other;
 
-            OnChange?.Invoke();
+            RaiseChange();
         }
 
     #endregion

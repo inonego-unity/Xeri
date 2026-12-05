@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : Value.cs
-수정일 : 2026-11-22
+수정일 : 2026-12-09
 
 # 설명
 단일 값을 관리하며 변경 이벤트를 발행하는 제네릭 클래스.
@@ -13,6 +13,8 @@ invokeEvent: false 변경과 같이 내부 동기화(OnBaseApplied)는 수행한
 CloneFrom은 같은 구체 타입의 source만 받는다.
 모든 파생 타입은 상태가 없어도 @new를 재정의해 자기 타입을 만든다. 재정의하지 않으면 Clone이 타입 불일치로 실패한다.
 상태를 추가한 파생 타입은 CloneState도 재정의한다.
+OnBaseChange는 구독자를 하나씩 통지해 한 구독자가 던져도 나머지에게 알린 뒤 예외를 전달한다(하나면 원래 예외, 둘 이상이면 AggregateException).
+OnBaseApplied에서 실패가 나도 OnBaseChange를 통지한 뒤 전달한다.
 ========================================================================= BLOCK_HEADER_END */
 
 using System;
@@ -78,6 +80,31 @@ namespace inonego.Xeri.Serializable
         // ----------------------------------------------------------------------
         [field: NonSerialized]
         internal event Action<T, T, bool> OnBaseApplied;
+
+        // ------------------------------------------------------------
+        /// <summary>
+        /// 이미 확정된 Base 변경을 변경 당시 값으로 통지한다.
+        /// </summary>
+        // ------------------------------------------------------------
+        protected void RaiseBaseChange(T previous, T current)
+        {
+            var failures = new ExceptionBuffer();
+
+            RaiseBaseChange(previous, current, ref failures);
+
+            failures.ThrowWhenAny("Base 변경 이벤트 구독자 여러 개가 실패했습니다.");
+        }
+
+        // ----------------------------------------------------------------------
+        /// <summary>
+        /// <br/> 이미 확정된 Base 변경을 구독자마다 통지하고 실패는 failures에 모은다.
+        /// <br/> 한 구독자가 실패해도 나머지 구독자는 통지를 받는다.
+        /// </summary>
+        // ----------------------------------------------------------------------
+        private protected void RaiseBaseChange(T previous, T current, ref ExceptionBuffer failures)
+        {
+            OnBaseChange.InvokeEach(this, new ValueChangeEventArgs<T>(previous, current), static (handler, sender, args) => handler(sender, args), ref failures);
+        }
 
     #endregion
 
@@ -175,12 +202,18 @@ namespace inonego.Xeri.Serializable
             if (comparer.Equals(prev, next)) return;
 
             @base = next;
-            OnBaseApplied?.Invoke(prev, next, invokeEvent);
+
+            var failures = new ExceptionBuffer();
+
+            // 내부 연동(RangeValue의 Base 제한 등)에서 구독자가 실패해도 이 값의 변경은 통지한다.
+            OnBaseApplied.InvokeEach(prev, next, invokeEvent, ref failures);
 
             if (invokeEvent)
             {
-                RaiseBaseChange(prev, next);
+                RaiseBaseChange(prev, next, ref failures);
             }
+
+            failures.ThrowWhenAny("Base 변경 이벤트 구독자 여러 개가 실패했습니다.");
         }
 
         // ------------------------------------------------------------
@@ -204,19 +237,9 @@ namespace inonego.Xeri.Serializable
             @base = value;
         }
 
-        // ------------------------------------------------------------
-        /// <summary>
-        /// 이미 확정된 Base 변경을 변경 당시 값으로 통지한다.
-        /// </summary>
-        // ------------------------------------------------------------
-        protected void RaiseBaseChange(T previous, T current)
-        {
-            OnBaseChange?.Invoke(this, new(previous, current));
-        }
-
     #endregion
 
-    #region 직렬화 변경 통지
+    #region 직렬화 변경 확정
 
         // ------------------------------------------------------------
         /// <summary>
@@ -231,16 +254,16 @@ namespace inonego.Xeri.Serializable
             }
         }
 
-        // ------------------------------------------------------------
+        // --------------------------------------------------------------------------------
         /// <summary>
-        /// 직렬화로 이미 변경된 상태를 고정된 값 스냅샷으로 통지한다.
+        /// 직렬화로 이미 변경된 상태를 고정된 값 스냅샷으로 통지하고 실패는 failures에 모은다.
         /// </summary>
-        // ------------------------------------------------------------
-        internal void PublishSerializedChange(T previous, T current)
+        // --------------------------------------------------------------------------------
+        internal void RaiseSerializedChange(T previous, T current, ref ExceptionBuffer failures)
         {
             if (!comparer.Equals(previous, current))
             {
-                RaiseBaseChange(previous, current);
+                RaiseBaseChange(previous, current, ref failures);
             }
         }
 

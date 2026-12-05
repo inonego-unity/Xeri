@@ -43,6 +43,8 @@ InvokeEach(handler)   →   ExceptionBuffer(ref)  →   ThrowWhenAny / ToExcepti
 | 표현 계층 알림 | 실패가 흐름을 끊지 않게 격리하고 로그만 남김 | `Handlers()` 순회 + `LogAll` |
 | 단순 값 변경 | 단순 호출, 구독자 예외는 호출자에게 전파 | `?.Invoke` |
 
+`Value`·`MValue`·`RangeValue`·`ValueRegistry`와 기본 제공 Modifier의 변경 이벤트는 "단순 값 변경"이 아니라 **확정 후 알림**입니다. 구독자가 던져도 바뀐 값은 유지하고, 나머지 구독자에게 모두 알린 뒤 던집니다.
+
 도메인·Foundation 계층은 모아서 던지고, 표현·UI 계층은 로그로 남기는 것이 기본입니다.
 
 ## 규칙

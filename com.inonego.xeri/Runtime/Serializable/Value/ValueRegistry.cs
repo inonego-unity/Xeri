@@ -1,6 +1,6 @@
 /* BLOCK_HEADER_BEGIN =======================================================================
 파일명 : ValueRegistry.cs
-수정일 : 2026-11-26
+수정일 : 2026-12-05
 
 # 설명
 이름 붙은 string/int/float/flag 값을 타입별 런타임 컬렉션에 보관하고 변경을 알린다.
@@ -14,6 +14,7 @@ Unity 역직렬화는 빈 컬렉션도 만들어 채우므로 복원된 Registry
 CloneFrom은 상태 복제 과정에서 변경 이벤트를 발행하지 않는다.
 Rename은 이름 교환에도 값이 섞이지 않고 검사에 실패하면 아무것도 바꾸지 않으며, 바뀌면 하나의 변경으로 알린다.
 IsSameAs는 모든 타입의 값 구성이 같은지 비교하며 변경 이벤트와 무관하다.
+OnChange는 구독자를 하나씩 통지해 한 구독자가 던져도 나머지에게 알린 뒤 예외를 전달한다.
 ========================================================================= BLOCK_HEADER_END */
 
 using System;
@@ -89,6 +90,21 @@ namespace inonego.Xeri.Serializable
         // ------------------------------------------------------------
         public event Action OnChange = null;
 
+        // ------------------------------------------------------------
+        /// <summary>
+        /// OnChange를 발생시킨다.
+        /// </summary>
+        // ------------------------------------------------------------
+        private void RaiseChange()
+        {
+            var failures = new ExceptionBuffer();
+
+            // 한 구독자가 실패해도 나머지 구독자는 변경을 받는다.
+            OnChange.InvokeEach(ref failures);
+
+            failures.ThrowWhenAny("Registry 변경 이벤트 구독자 여러 개가 실패했습니다.");
+        }
+
     #endregion
 
     #region 직렬화와 런타임 투영
@@ -155,7 +171,7 @@ namespace inonego.Xeri.Serializable
                 if (EqualityComparer<T>.Default.Equals(dictionary[key], value)) return value;
 
                 dictionary[key] = value;
-                OnChange?.Invoke();
+                RaiseChange();
                 return value;
             }
 
@@ -169,7 +185,7 @@ namespace inonego.Xeri.Serializable
 
             // 신규 Key 등록은 fallback 값과 같더라도 Registry 구성 변화로 취급한다.
             dictionary.Add(key, value);
-            OnChange?.Invoke();
+            RaiseChange();
 
             return value;
         }
@@ -188,7 +204,7 @@ namespace inonego.Xeri.Serializable
             if (!removed) return false;
 
             // 실제 Key 제거가 완료된 뒤 Registry 변경을 외부에 알린다.
-            OnChange?.Invoke();
+            RaiseChange();
             return true;
         }
 
@@ -273,7 +289,7 @@ namespace inonego.Xeri.Serializable
             }
 
             // 이름 변경은 키 수와 무관하게 하나의 변경으로 알린다.
-            OnChange?.Invoke();
+            RaiseChange();
         }
 
     #endregion
@@ -303,7 +319,7 @@ namespace inonego.Xeri.Serializable
             valFlags?.Clear();
 
             // 일괄 정리는 개별 Key 수와 무관하게 하나의 변경으로 알린다.
-            OnChange?.Invoke();
+            RaiseChange();
         }
 
     #endregion
@@ -497,7 +513,7 @@ namespace inonego.Xeri.Serializable
             valFlags ??= new();
             
             valFlags.Add(key);
-            OnChange?.Invoke();
+            RaiseChange();
         }
 
     #endregion

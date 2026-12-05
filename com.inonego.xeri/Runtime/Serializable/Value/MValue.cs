@@ -27,6 +27,7 @@ BeginBatch 범위 안의 변경은 재계산과 외부 이벤트를 가장 바�
 이미 닫힌 범위를 다시 닫으면 같은 깊이에 새 범위가 열려 있어도 번호로 구별해 상태를 바꾸지 않고 예외만 던진다.
 바깥 범위를 먼저 닫으면 안쪽 범위까지 닫아 처리한 뒤 예외를 던진다.
 범위가 닫힐 때의 이벤트는 범위를 연 시점의 값과 비교하며, 이벤트를 요청한 변경 종류(Base·Modified)만 통지한다.
+Base·Modified 이벤트는 구독자를 하나씩 통지한다. 구독자가 던져도 두 이벤트의 나머지 구독자에게 모두 알린 뒤 모은 예외를 전달한다.
 ========================================================================= BLOCK_HEADER_END */
 
 using System;
@@ -499,19 +500,8 @@ namespace inonego.Xeri.Serializable
             BatchDirty.Clear();
             UpdateModified(previousModified);
 
-            var currentBase = Base;
-            var currentModified = Modified;
-
             // 범위 밖과 같게, 이벤트를 요청한 변경 종류만 통지한다.
-            if (raiseBase && !comparer.Equals(previousBase, currentBase))
-            {
-                RaiseBaseChange(previousBase, currentBase);
-            }
-
-            if (raiseModified && !comparer.Equals(previousModified, currentModified))
-            {
-                RaiseModifiedChange(previousModified, currentModified);
-            }
+            RaiseChanges(previousBase, previousModified, raiseBase, raiseModified);
         }
 
         // ------------------------------------------------------------
@@ -589,28 +579,42 @@ namespace inonego.Xeri.Serializable
         // ------------------------------------------------------------
         private void RaiseChanges(T previousBase, T previousModified)
         {
-            var currentBase = Base;
-            var currentModified = Modified;
-
-            if (!comparer.Equals(previousBase, currentBase))
-            {
-                RaiseBaseChange(previousBase, currentBase);
-            }
-
-            if (!comparer.Equals(previousModified, currentModified))
-            {
-                RaiseModifiedChange(previousModified, currentModified);
-            }
+            RaiseChanges(previousBase, previousModified, raiseBase: true, raiseModified: true);
         }
 
-        // ------------------------------------------------------------
+        // ----------------------------------------------------------------------
         /// <summary>
-        /// 확정된 Modified 변경을 외부에 전달한다.
+        /// <br/> 요청된 종류의 Base·Modified 변경을 이전 값과 비교해 통지한다.
+        /// <br/> 구독자가 실패해도 두 이벤트를 모두 통지한 뒤 모은 실패를 던진다.
         /// </summary>
-        // ------------------------------------------------------------
-        private void RaiseModifiedChange(T previous, T current)
+        // ----------------------------------------------------------------------
+        private void RaiseChanges(T previousBase, T previousModified, bool raiseBase, bool raiseModified)
         {
-            OnModifiedChange?.Invoke(this, new(previous, current));
+            var currentBase = Base;
+            var currentModified = Modified;
+            var failures = new ExceptionBuffer();
+
+            if (raiseBase && !comparer.Equals(previousBase, currentBase))
+            {
+                RaiseBaseChange(previousBase, currentBase, ref failures);
+            }
+
+            if (raiseModified && !comparer.Equals(previousModified, currentModified))
+            {
+                RaiseModifiedChange(previousModified, currentModified, ref failures);
+            }
+
+            failures.ThrowWhenAny("값 변경 이벤트 구독자 여러 개가 실패했습니다.");
+        }
+
+        // ----------------------------------------------------------------------
+        /// <summary>
+        /// 확정된 Modified 변경을 구독자마다 통지하고 실패는 failures에 모은다.
+        /// </summary>
+        // ----------------------------------------------------------------------
+        private void RaiseModifiedChange(T previous, T current, ref ExceptionBuffer failures)
+        {
+            OnModifiedChange.InvokeEach(this, new ValueChangeEventArgs<T>(previous, current), static (handler, sender, args) => handler(sender, args), ref failures);
         }
 
         // ------------------------------------------------------------
@@ -765,10 +769,8 @@ namespace inonego.Xeri.Serializable
             var previousModified = Modified;
             UpdateModified(previousModified);
 
-            if (!comparer.Equals(previousModified, Modified))
-            {
-                RaiseModifiedChange(previousModified, Modified);
-            }
+            // Base는 바뀌지 않았으므로 Modified 이벤트만 통지한다.
+            RaiseChanges(Base, previousModified, raiseBase: false, raiseModified: true);
         }
 
     #endregion
